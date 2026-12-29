@@ -69,8 +69,12 @@ h1 b{color:var(--red)}
 #tools button{display:grid;place-content:center;width:38px;height:38px;border-radius:8px;border:1px solid #b1c6dd33;color:#edf7ff}#tools button.active,#tools button:hover{background:#e0f1ff;color:#0d4978}
 .frame{overflow:hidden;position:relative;isolation:isolate}
 canvas{display:block;width:100%;height:auto;aspect-ratio:400/630;touch-action:none;outline:none;cursor:crosshair}
-#hint,#speech{position:absolute;max-width:89%;width:max-content;left:50%;transform:translateX(-50%);padding:9px 16px 8px;font-size:clamp(15px,1.5vw,19px);text-align:center;pointer-events:none;top:28%;color:#0e487a;border-radius:10px;background:#fffffff5;border:1px solid #8092a9;box-shadow:0 3px 0 #35496824;line-height:1.35;word-break:keep-all}
-#speech{top:22%;color:var(--ink);font-size:16px;border-color:#233951;background:#fffefa;z-index:2}#speech b{display:inline-block;color:#0e487a;margin-right:7px}
+#hint{position:absolute;max-width:89%;width:max-content;left:50%;transform:translateX(-50%);padding:9px 16px 8px;font-size:clamp(15px,1.5vw,19px);text-align:center;pointer-events:none;top:28%;color:#0e487a;border-radius:10px;background:#fffffff5;border:1px solid #8092a9;box-shadow:0 3px 0 #35496824;line-height:1.35;word-break:keep-all}
+#speech{min-width:0;flex:1;color:var(--ink);font-size:14px;line-height:1.14;overflow-wrap:anywhere}
+#speech:not([hidden])+#status{display:none}
+@media(max-width:800px){#speech{font-size:12px}}
+@media(max-height:590px) and (min-aspect-ratio:13/10){#speech{flex:0 0 100%;font-size:12px}}
+#speech b{display:inline-block;color:#0e487a;margin-right:7px}
 .caption{justify-content:space-between;background:#fffefa;border-top:1px solid var(--rim);padding:4px 9px 4px 13px;font-size:16px;min-height:44px}
 #will{display:flex;align-items:center;justify-content:center;border:1px solid #a7bbcd;border-radius:8px;padding:8px 10px;white-space:nowrap;gap:6px;font-size:14px;color:var(--title);background:#e5f1fb}#will b{color:#b3302e}#will[aria-pressed=false]{background:#f1f2f4;color:#516072}#will[aria-pressed=false] b{color:inherit}
 .rail{padding:0 11px 11px;align-self:center}
@@ -233,9 +237,8 @@ body.loading>main,body.loading>dialog{display:none!important}
       <canvas width="800" height="1260" id="field" aria-label="치비 떨어뜨리기. 좌우로 조준하고 스페이스나 화면을 눌러." tabindex="0"></canvas>
       <div id="hint">끌어서 놓으면 툭!</div>
       <button type="button" id="reviewResult" hidden>결과 보기</button>
-      <div id="speech" role="status" hidden></div>
     </div>
-    <div class="caption"><span id="status">같은 치비 둘을 만나게 해 줘</span><button id="will" aria-pressed="true">자유의지 <b>켬</b></button></div>
+    <div class="caption"><div id="speech" role="status" hidden></div><span id="status">같은 치비 둘을 만나게 해 줘</span><button id="will" aria-pressed="true">자유의지 <b>켬</b></button></div>
   </section>
   <aside class="rail paper"><h2><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjYgNiA4OCA4OCI+PGcgaWQ9Im1pbmkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYuOTU0ODg1MjM1NzMyMDE0IDYuNjI0MzE3NjE3ODY2MDA1KSBzY2FsZSgwLjQxNjg3MzQ0OTEzMTUxMzY0KSI+PHBhdGggZmlsbD0iIzJjODNhZCIgZD0iTTk3LjcgNTcuOEM4NCA1Ni44IDc3LjcgNTIuMSA3Ny43IDQ1LjQgQzc3LjcgMzguMyA5MC4xIDM1LjQgODguNiAyMC40UTk0LjQgMjMuOCA5NCAzMC42IEMxMDUuOCAyNS40IDkzLjMgMTMgMTA5LjUgMy4zQzEwNi4zIDE1LjcgMTE5LjkgMTkuNCAxMTUuOSAzMCBRMTI0LjIgMjggMTIyIDE3UTEyOCAyMS4xIDEyOSAzMC4yQzEzMC4xIDM3LjEgMTM5IDM3LjkgMTM5IDQ1LjUgQzEzOSA1Mi4yIDEzMC4xIDU2LjUgMTE4LjIgNTcuN0wxMTUuMSA1MCBDMTM2LjIgNDggMTMyLjcgNDAuOCAxMDguMyA0MC44QzgzLjkgNDAuOCA4MC43IDQ4IDEwMSA1MFoiLz48cGF0aCBmaWxsPSIjMmM4M2FkIiBkPSJNMTA0LjYgNTAuMkMxMDYgNjIuOSA5OC4xIDY4IDEwMi42IDc1LjEgQzEwNi4xIDgwLjcgOTYgODUuNSAxMDIuNSA5My41UTEwNy41IDEwMC41IDEwMC40IDEwOC43IFExMDUuNCAxMTcgMTA0LjkgMTI1LjVMOTQuNSAxMTUuOCBDODYuMiAxMjIuOCAxMDkuNyAxMzEuNiAxMDQuMSAxNTQuNSBDOTguNiAxMzEuNSA3NS40IDEyOS44IDg3LjQgMTA2LjlMNzggMTE4TDc0LjUgMTEyLjYgTDY4LjcgMTI5LjFMNjQgMTE5LjdRNjIgMTM1LjUgODAgMTUxLjFMNzAgMTQ5LjMgQzg2LjIgMTY4LjQgOTkgMTkxIDg5LjggMjA0LjhRODcuNCAxODYuNSA2OS4zIDE2OSBRNzcgMTg3LjcgNjkuMyAxOThRNjYgMTgxIDUxLjcgMTYzLjhRNTYuNiAxNzkuNiA1MS45IDE4OC4xIFE0NS43IDE3Mi44IDMyLjcgMTU0LjhRMzQuMyAxNjUuNyAzMC4zIDE3MC44TDIwLjggMTM1LjIgUTE4LjQgMTQ0LjggMTIuNCAxNDdDMTQgMTMzLjcgOC4xIDExNS41IDE0LjEgOTYuN0wzIDEwMy43IEM4LjIgOTEuMyA5IDc5LjYgMTguOSA2My41UTEwLjYgNjUuNyA1LjEgNjMuMiBDMTQuNCA1OS41IDE5LjYgNDkgMzEuNyA0MS44UTI0IDQwLjggMjAuNiAzNi4xIEMzNC45IDM3IDUwLjUgMTMuMSA2OC44IDEyLjYgQzc5LjYgMTIuNCA4Mi41IDE3LjUgNzYuOSAyNi4zIEM2My4xIDQ4LjYgNjUuNCA2OS4yIDg3IDc5LjlRODQuNSA2OC4yIDkyLjggNjMuMiBROTEuMSA3MC42IDk0LjIgNzUuNlE5NS4xIDY1LjkgMTA0LjYgNTAuMloiLz48cGF0aCBmaWxsPSIjYjMyZjJjIiBkPSJNMTEyIDUwLjJDMTEwLjggNjQuNiAxMTcuOSA2OCAxMTMuNSA3NS4yIEMxMDkuOSA4MS41IDEyMC43IDg2LjQgMTE0LjIgOTRRMTA5LjIgMTAxLjUgMTE2LjUgMTA5LjYgUTExMC43IDExOS41IDExMi4zIDEyNS41TDEyMy40IDExNS44IEMxMzEuMyAxMjQuNiAxMDYuOCAxMzAuNiAxMTIuNyAxNTQuNSBDMTE4LjEgMTM5IDEyNC44IDEzNyAxMzEuNyAxMjYuOSBDMTM3LjIgMTE4LjYgMTI3LjggMTE3LjIgMTMxLjMgMTA5LjcgQzEzNiA5OS44IDE1NS4yIDEwMy43IDE0Ni4xIDEyOS44IEMxNTggMTE0LjEgMTY2IDExOS44IDE2MC4xIDEzNy45IEMxNTIuOCAxNjAuMyAxMzcuMiAxODkuMSAxMTYgMjAyLjUgQzE0NS43IDE5OC45IDE2NC43IDE1OC4zIDE3Ni43IDE1My42IFExODEuNSAxNTMuMiAxNzIuMiAxNzQuM0MxOTEuMSAxNjIuNCAxODYuOCAxMzMuMyAxOTUuNSAxMTkuNCBRMTk4LjEgMTE5LjQgMTk5IDEzNi43QzIwOCAxMTUuNSAyMDEuOSA5MC4yIDE5NS4xIDY1LjUgUTE4NiAzNS40IDE1NyAyMC40UTE0MSA4LjcgMTI3LjcgMTMuN1ExNDcuNSAyMi40IDE0NC40IDI5LjMgQzE1Ni45IDQ5LjggMTQ0LjcgNzQuOSAxMjkuMiA4MC4yUTEzMi42IDY5LjIgMTIzLjkgNjMuMiBRMTI1LjcgNzAuOCAxMjIuMyA3NS42UTEyMS45IDY2LjkgMTEyIDUwLjJaIi8+PC9nPjwvc3ZnPg==">퇴근 순서</h2><div id="ladder"></div><p>미카엘 둘이 만나면<br><b>전원 퇴근!</b></p></aside>
 </main>
@@ -799,7 +802,16 @@ let tick=0,now=0,x=200,pointer=null,moved=0,last=0,delay=0,danger=0,hasPlayed=fa
 const saveKey='halo.overtime.merge.v1';
 const load=()=>{try{return JSON.parse(localStorage.getItem(saveKey))||{}}catch{return {}}};
 let old=load();if(!old||typeof old!=='object')old={};
-let best=Number.isSafeInteger(old.best)?old.best:0,opened=new Set((Array.isArray(old.seen)?old.seen:[]).filter(i=>Number.isInteger(i)&&SPRITES[i])),sound=!!old.sound;
+// 예전 판은 직접 끈 것과 처음부터 꺼 둔 것을 구분하지 않았어요.
+// 음량 0, 직접 변경한 음량, 새 판에서 고른 스위치는 그대로 지켜요.
+function prefersVoice(data){
+ if(data?.volume===0)return false;
+ if(typeof data?.voiceChoice==='boolean')return data.voiceChoice;
+ if(data?.voiceDefaults===1)return data.sound!==false;
+ return !(data?.sound===false&&Number.isFinite(data.volume)&&data.volume!==.65);
+}
+const hasRecordings=!!window.CHI_VOICES?.[CAST[0].id]?.fall?.[0]?.url;
+let best=Number.isSafeInteger(old.best)?old.best:0,opened=new Set((Array.isArray(old.seen)?old.seen:[]).filter(i=>Number.isInteger(i)&&SPRITES[i])),sound=hasRecordings&&prefersVoice(old);
 const images=new Map(), pools=new Map(), bits=[], all=CAST.map(c=>[...new Set(Object.values(c.art).flat())]);
 // 대표 자세는 열 명 모두 먼저 읽어요. 다음 그림이 풀리는 동안에는 직전 그림을 계속 써요.
 const posters=[],pinned=new Set(),tinted=new Map(),queue=[],failed=new Set();
@@ -929,9 +941,13 @@ async function startMusic(){
   refreshMusic();
  }catch{music=false;refreshMusic();setStatus('음악을 못 열었어. 음표를 다시 눌러 줘')}finally{booting=false}
 }
+// 한 번 허락한 재생 요소 하나를 같은 탭에서 계속 써요.
+let speaker=null,voiceTurn=0;
 function playVoice(clip){
- const a=voice=new Audio(clip.url);a.volume=volume;
- const set=active=>{if(voice===a){duck=active;refreshMusic()}};
+ if(!clip?.url||!volume||!sound)return;
+ const a=voice=speaker??=new Audio(),turn=++voiceTurn;
+ a.setAttribute('playsinline','');a.src=clip.url;a.volume=volume;
+ const set=active=>{if(voice===a&&turn===voiceTurn){duck=active;refreshMusic()}};
  a.onplaying=()=>set(true);a.onpause=a.onended=a.onerror=()=>set(false);
  a.play().catch(()=>set(false));
 }
@@ -955,7 +971,7 @@ function speak(i,event,rank=1,force=false){
 
  const clip=force?arr[0]:drawBag('v'+i+event,arr);
  silence();voiceRank=rank;until=performance.now()+Math.max(1300,clip.d*1000+150);
- if(sound&&HAS_VOICE){playVoice(clip)}
+ if(sound&&(allowed||force)){playVoice(clip)}
  speakEl.replaceChildren();const b=document.createElement('b');b.textContent=char.name;speakEl.append(b,clip.text);speakEl.hidden=false;
  vTimer=setTimeout(()=>{speakEl.hidden=true;voiceRank=-1},Math.max(1350,clip.d*1000+150));
 }
@@ -1043,7 +1059,10 @@ function save(reason='round'){
   // 다른 탭에서 이미 바꾼 옵션은 유지하고 직접 만진 짝만 적어요.
   const changed=reason==='music'?['music','musicLevel']:reason==='sound'?['sound','volume']:reason==='free'?['free']:[];
   const audio=Object.fromEntries(Object.keys(options).map(k=>[k,changed.includes(k)?options[k]:(data[k]??options[k])]));
-  localStorage.setItem(saveKey,JSON.stringify({best,...audio,seen:[...opened],round,revision:rev}));
+  const voiceChoice=hasRecordings&&reason==='sound'?sound:data.voiceChoice;
+  if(hasRecordings&&reason!=='sound')audio.sound=prefersVoice(data);
+  const voiceDefaults=hasRecordings?1:data.voiceDefaults;
+  localStorage.setItem(saveKey,JSON.stringify({best,...audio,voiceChoice,voiceDefaults,seen:[...opened],round,revision:rev}));
  }catch{}
 }
 function refreshRound(){
@@ -1058,7 +1077,7 @@ function refreshRound(){
 window.addEventListener('storage',event=>{
  if(event.key!==saveKey)return;
  const data=load();syncRecords(data);
- const nextSound=data.sound??sound,nextMusic=data.music??music;
+ const nextSound=hasRecordings&&prefersVoice(data),nextMusic=data.music??music;
  if(sound!==nextSound||volume!==data.volume||free!==data.free||music!==nextMusic||musicLevel!==data.musicLevel){
   sound=nextSound;music=nextMusic;
   if(Number.isFinite(data.volume))volume=clamp(data.volume,0,1);
@@ -1125,6 +1144,7 @@ field.onpointerup=e=>{
  if(e.pointerId!==pointer)return;
  const bounds=field.getBoundingClientRect();
  if(innerWidth!==heldWidth||innerHeight!==heldHeight||e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom){cancelAim();return}
+ if(ac?.state==='suspended')ac.resume().catch(()=>{});
  x=aim(e);pointer=null;drop();
 };
 window.addEventListener('resize',cancelAim);
@@ -1327,7 +1347,7 @@ if(!HAS_VOICE){
  $('sound').style.display='none';
  $('radioBtn').closest('.sound-line').style.display='none';
 }
-free=old.free??true;if(!restore(old.round))reset();else setStatus('마지막 자리에서 이어서 해');
+free=old.free??true;if(!restore(old.round))reset();else {setStatus('마지막 자리에서 이어서 해');if(hasRecordings&&old.voiceDefaults!==1)save('voice-defaults')}
 paint();tick=requestAnimationFrame(animate);
 }).catch(()=>{$('hint').textContent='그림을 다 못 읽었어. 다시 열어 줘.'});
 })();
