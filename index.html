@@ -371,6 +371,28 @@ body#playing3d{display:block;background:#e6edf3;overflow:hidden;width:100%;heigh
 body#playing3d>main,body#playing3d>dialog,body#playing3d>svg{display:none!important}
 #arcade3d{border:0;position:fixed;inset:0;display:block;width:100%;height:100%;height:100dvh;background:#e6edf3}
 @media(max-height:340px){#boot-links{margin:8px 0 0}#boot-links a{padding:5px 8px;font-size:12px}}
+#boot[data-fail]{width:min(422px,calc(100vw - 24px));align-self:center;max-height:calc(100dvh - 20px);overflow:auto}
+#boot[data-fail] section{padding:22px 20px}
+#boot[data-fail] h1{font-size:25px}
+#boot[data-fail] img{width:50px;height:50px}
+#boot[data-fail] #load-stage{font-weight:700;font-size:17px;line-height:1.5;word-break:keep-all;margin:13px auto 5px}
+#boot[data-fail] :is(progress,footer){display:none}
+#boot[data-fail] #way{font-size:15px;margin:0 0 14px;word-break:keep-all;color:#48586d}
+#boot[data-fail] #boot-links{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0}
+#boot[data-fail] #boot-links :is(a,button){display:grid;place-items:center;text-align:center;margin:0;min-height:45px;padding:7px 10px;line-height:1.22;border:1px solid #a9bdcf;border-radius:10px;background:#eef5fa;font:bold 15px system-ui;color:#14446c}
+#boot[data-fail] #boot-links .primary{grid-column:1/-1;background:#0e487a;border-color:#0e487a;color:white;font-size:17px}
+#boot[data-fail] #boot-links .home{grid-column:1/-1;background:none;border-color:transparent;min-height:36px;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+#boot[data-fail] #share-url{width:100%;font-size:16px;margin:8px 0 0;color:#113b60;background:#fff;border:1px solid #7296b4;padding:9px;border-radius:6px}
+#boot button:focus-visible{outline:3px solid #ba3731;outline-offset:2px}
+@media(max-height:480px){
+ #boot[data-fail] section{padding:10px 15px}
+ #boot[data-fail] img,#boot[data-fail] header{display:none}
+ #boot[data-fail] #load-stage{margin:3px 0}
+ #boot[data-fail] #way{margin:0 0 8px;font-size:14px}
+ #boot[data-fail] #boot-links{gap:5px}
+ #boot[data-fail] #boot-links :is(a,button){min-height:38px;padding:5px}
+}
+
 </style>
 </head>
 <body class="loading"><div id="boot" role="status"><header><span>천지합동청</span><span>H.A.L.O</span></header><section><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjYgNiA4OCA4OCI+PGcgaWQ9Im1pbmkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYuOTU0ODg1MjM1NzMyMDE0IDYuNjI0MzE3NjE3ODY2MDA1KSBzY2FsZSgwLjQxNjg3MzQ0OTEzMTUxMzY0KSI+PHBhdGggZmlsbD0iIzJjODNhZCIgZD0iTTk3LjcgNTcuOEM4NCA1Ni44IDc3LjcgNTIuMSA3Ny43IDQ1LjQgQzc3LjcgMzguMyA5MC4xIDM1LjQgODguNiAyMC40UTk0LjQgMjMuOCA5NCAzMC42IEMxMDUuOCAyNS40IDkzLjMgMTMgMTA5LjUgMy4zQzEwNi4zIDE1LjcgMTE5LjkgMTkuNCAxMTUuOSAzMCBRMTI0LjIgMjggMTIyIDE3UTEyOCAyMS4xIDEyOSAzMC4yQzEzMC4xIDM3LjEgMTM5IDM3LjkgMTM5IDQ1LjUgQzEzOSA1Mi4yIDEzMC4xIDU2LjUgMTE4LjIgNTcuN0wxMTUuMSA1MCBDMTM2LjIgNDggMTMyLjcgNDAuOCAxMDguMyA0MC44QzgzLjkgNDAuOCA4MC43IDQ4IDEwMSA1MFoiLz48cGF0aCBmaWxsPSIjMmM4M2FkIiBkPSJNMTA0LjYgNTAuMkMxMDYgNjIuOSA5OC4xIDY4IDEwMi42IDc1LjEgQzEwNi4xIDgwLjcgOTYgODUuNSAxMDIuNSA5My41UTEwNy41IDEwMC41IDEwMC40IDEwOC43IFExMDUuNCAxMTcgMTA0LjkgMTI1LjVMOTQuNSAxMTUuOCBDODYuMiAxMjIuOCAxMDkuNyAxMzEuNiAxMDQuMSAxNTQuNSBDOTguNiAxMzEuNSA3NS40IDEyOS44IDg3LjQgMTA2LjlMNzggMTE4TDc0LjUgMTEyLjYgTDY4LjcgMTI5LjFMNjQgMTE5LjdRNjIgMTM1LjUgODAgMTUxLjFMNzAgMTQ5LjMgQzg2LjIgMTY4LjQgOTkgMTkxIDg5LjggMjA0LjhRODcuNCAxODYuNSA2OS4zIDE2OSBRNzcgMTg3LjcgNjkuMyAxOThRNjYgMTgxIDUxLjcgMTYzLjhRNTYuNiAxNzkuNiA1MS45IDE4OC4xIFE0NS43IDE3Mi44IDMyLjcgMTU0LjhRMzQuMyAxNjUuNyAzMC4zIDE3MC44TDIwLjggMTM1LjIgUTE4LjQgMTQ0LjggMTIuNCAxNDdDMTQgMTMzLjcgOC4xIDExNS41IDE0LjEgOTYuN0wzIDEwMy43IEM4LjIgOTEuMyA5IDc5LjYgMTguOSA2My41UTEwLjYgNjUuNyA1LjEgNjMuMiBDMTQuNCA1OS41IDE5LjYgNDkgMzEuNyA0MS44UTI0IDQwLjggMjAuNiAzNi4xIEMzNC45IDM3IDUwLjUgMTMuMSA2OC44IDEyLjYgQzc5LjYgMTIuNCA4Mi41IDE3LjUgNzYuOSAyNi4zIEM2My4xIDQ4LjYgNjUuNCA2OS4yIDg3IDc5LjlRODQuNSA2OC4yIDkyLjggNjMuMiBROTEuMSA3MC42IDk0LjIgNzUuNlE5NS4xIDY1LjkgMTA0LjYgNTAuMloiLz48cGF0aCBmaWxsPSIjYjMyZjJjIiBkPSJNMTEyIDUwLjJDMTEwLjggNjQuNiAxMTcuOSA2OCAxMTMuNSA3NS4yIEMxMDkuOSA4MS41IDEyMC43IDg2LjQgMTE0LjIgOTRRMTA5LjIgMTAxLjUgMTE2LjUgMTA5LjYgUTExMC43IDExOS41IDExMi4zIDEyNS41TDEyMy40IDExNS44IEMxMzEuMyAxMjQuNiAxMDYuOCAxMzAuNiAxMTIuNyAxNTQuNSBDMTE4LjEgMTM5IDEyNC44IDEzNyAxMzEuNyAxMjYuOSBDMTM3LjIgMTE4LjYgMTI3LjggMTE3LjIgMTMxLjMgMTA5LjcgQzEzNiA5OS44IDE1NS4yIDEwMy43IDE0Ni4xIDEyOS44IEMxNTggMTE0LjEgMTY2IDExOS44IDE2MC4xIDEzNy45IEMxNTIuOCAxNjAuMyAxMzcuMiAxODkuMSAxMTYgMjAyLjUgQzE0NS43IDE5OC45IDE2NC43IDE1OC4zIDE3Ni43IDE1My42IFExODEuNSAxNTMuMiAxNzIuMiAxNzQuM0MxOTEuMSAxNjIuNCAxODYuOCAxMzMuMyAxOTUuNSAxMTkuNCBRMTk4LjEgMTE5LjQgMTk5IDEzNi43QzIwOCAxMTUuNSAyMDEuOSA5MC4yIDE5NS4xIDY1LjUgUTE4NiAzNS40IDE1NyAyMC40UTE0MSA4LjcgMTI3LjcgMTMuN1ExNDcuNSAyMi40IDE0NC40IDI5LjMgQzE1Ni45IDQ5LjggMTQ0LjcgNzQuOSAxMjkuMiA4MC4yUTEzMi42IDY5LjIgMTIzLjkgNjMuMiBRMTI1LjcgNzAuOCAxMjIuMyA3NS42UTEyMS45IDY2LjkgMTEyIDUwLjJaIi8+PC9nPjwvc3ZnPg=="><h1>오늘은 칼퇴!</h1><p id="load-stage">치비와 목소리를 불러오는 중…</p><progress aria-label="내려받기" id="load-progress" value="0" max="30430375"></progress><footer><span id="load-label">0 / 30.4 MB</span><span id="percent">0%</span></footer><button id="retry" hidden>다시 받기</button><div id="boot-links"><a href="./crane/">2.5D 인형뽑기</a><a href="#3d">3D 인형뽑기</a></div></section></div>
@@ -1829,7 +1851,61 @@ if(originalMode){
  const links=document.querySelectorAll('#boot-links a');
  links[0].textContent='수박게임';links[0].href='./';
  links[1].textContent='2.5D 인형뽑기';links[1].href='./crane/';
- let running=false,requested=0;
+ const gateway=document.getElementById('boot');
+ const messages={
+  unsupported:'이 브라우저는 3D 화면을 지원하지 않아.',
+  graphics:'3D 그래픽 화면이 시작되지 않았어.',
+  lost:'그래픽 연결이 끊겨 게임이 멈췄어.',
+  unpack:'이 브라우저에서는 게임 파일을 풀 수 없어.',
+  security:'이 브라우저에서는 파일을 확인할 수 없어.',
+  model:'치비 모형을 준비하지 못했어.',
+  package:'게임 파일을 다 받지 못했어.',
+  network:'게임 파일을 받는 중에 연결이 끊겼어.',
+  timeout:'준비가 너무 오래 걸리고 있어.',
+  render:'인형과 화면을 준비하다 멈췄어.'
+ };
+ let stopped=false,ready3d=false,frame3d,deadline,phase='network',ctl;
+ const watch=(ms=30000)=>{clearTimeout(deadline);if(!stopped&&!ready3d)deadline=setTimeout(()=>halt('timeout'),ms)};
+ function halt(reason){
+  if(stopped||switching||!mode3d())return;
+  stopped=true;clearTimeout(deadline);ctl?.abort();
+  if(frame3d){
+   try{frame3d.contentWindow.dispatchEvent(new Event('pagehide'))}catch{}
+   frame3d.remove();
+  }
+  document.body.removeAttribute('id');
+  document.body.classList.add('loading');gateway.hidden=false;
+  gateway.dataset.fail=reason;
+  status.textContent=messages[reason]||messages.render;
+  const hint=document.createElement('p');hint.id='way';
+  hint.textContent='따로 설치할 필요 없어. 기본 브라우저로 열어 봐.';
+  status.after(hint);
+  const actions=document.getElementById('boot-links');
+  const play=links[1],other=links[0],copy=document.createElement('button');
+  play.textContent='2.5D로 바로 놀기';play.className='primary';
+  other.className='home';other.textContent='수박게임으로 가기';
+  retry.hidden=false;retry.textContent='다시 시도';
+  retry.onclick=()=>{if(switching)return;retry.disabled=true;switching=true;try{sessionStorage.setItem('halo.arcade.reload',reason)}catch{}location.reload()};
+  copy.type='button';copy.id='copy-url';copy.textContent='주소 복사';
+  copy.onclick=async()=>{
+   const address=new URL('./#3d',location.href).href;
+   try{await navigator.clipboard.writeText(address);copy.textContent='복사했어!'}
+   catch{
+    let box=document.getElementById('share-url');
+    if(!box){box=document.createElement('input');box.id='share-url';box.readOnly=true;box.setAttribute('aria-label','3D 게임 주소');box.value=address;actions.after(box)}
+    box.focus();box.select();copy.textContent='주소를 선택했어';
+   }
+  };
+  actions.replaceChildren(play,retry,copy,other);
+  if(document.activeElement===document.body)play.focus({preventScroll:true});
+ }
+ function markReady(){
+  if(stopped||ready3d||switching)return;
+  ready3d=true;clearTimeout(deadline);
+  document.body.id='playing3d';document.body.classList.remove('loading');gateway.hidden=true;
+  frame3d.style.visibility='visible';
+ }
+ let running=false,requested=0;try{if(['network','package','unpack'].includes(sessionStorage.getItem('halo.arcade.reload')))requested=1;sessionStorage.removeItem('halo.arcade.reload')}catch{}
  const amount=22692587,source='arcade-a57a8c9a95e58675.bin';
  function report(n){
   bar.max=amount;bar.value=n;
@@ -1841,32 +1917,36 @@ if(originalMode){
   if(running||switching)return;
   running=true;requested++;report(0);retry.hidden=true;
   status.textContent='치비 인형과 목소리를 불러오는 중…';
-  let timer,cache,stored;
-  const ctl=new AbortController(),touch=()=>{clearTimeout(timer);timer=setTimeout(()=>ctl.abort(),45000)};
+  let cache,stored;
+  ctl=new AbortController();const touch=()=>watch(30000);
   const path=new URL(source,document.baseURI).href;
   try{
    touch();
-   if(!window.DecompressionStream){status.textContent='최신 브라우저에서 열어 줘.';return}
+   if(typeof WebGL2RenderingContext==='undefined'){halt('unsupported');return}
+   if(!window.DecompressionStream||!Blob.prototype.stream){halt('unpack');return}
+   if(!window.crypto?.subtle){halt('security');return}
    try{cache=await window.caches.open('halo-chibi-content-v1');if(requested===1)stored=await cache.match(path)}catch{}
-   const r=stored||await fetch(path,{cache:requested===1?'force-cache':'reload',signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+   if(stopped||switching)return;const r=stored||await fetch(path,{cache:requested===1?'force-cache':'reload',signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
    if(!r.ok)throw Error();
    const raw=new Uint8Array(amount);let used=0;
    if(r.body?.getReader){
     const reader=r.body.getReader();
     for(;;){const piece=await reader.read();if(piece.done)break;touch();raw.set(piece.value,used);used+=piece.value.byteLength;report(used)}
    }else{const arr=await r.arrayBuffer();raw.set(new Uint8Array(arr));used=arr.byteLength;report(used)}
-   clearTimeout(timer);if(used!==amount)throw Error();
+   phase='package';touch();if(used!==amount)throw Error();
    status.textContent='인형 50개를 준비하는 중…';
    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),v=>v.toString(16).padStart(2,'0')).join('');
    if(hash!=='a57a8c9a95e58675c3d20a9dc620db96405fd500a079e99eb0286da09eb45a09')throw Error();
    if(cache&&!stored)try{await cache.put(path,new Response(raw,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(amount)}}))}catch{}
-   const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
+   phase='unpack';touch();const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
    const text=await new Response(stream).text();
-   if(!text.startsWith('<!doctype html>')||switching)return;
-   const frame=document.createElement('iframe');
+   if(stopped||switching)return;if(!text.startsWith('<!doctype html>'))throw Error()
+   phase='render';watch();
+   const frame=frame3d=document.createElement('iframe');
    frame.id='arcade3d';frame.title='내일은 출근! 3D';frame.allowFullscreen=true;
+   frame.style.visibility='hidden';
    function firstKeys(){
-    if(!frame.isConnected||switching||!mode3d())return;
+    if(!frame.isConnected||switching||!mode3d()||!ready3d)return;
     const view=frame.contentDocument,board=view?.getElementById('app'),field=view?.getElementById('field');
     if(!board||!field||view.querySelector('dialog[open]'))return;
     const outer=document.activeElement,inner=view.activeElement;
@@ -1876,22 +1956,43 @@ if(originalMode){
     if(!board.inert)field.focus({preventScroll:true});
    }
    frame.addEventListener('load',()=>{
-    const board=frame.contentDocument?.getElementById('app');
-    if(!board)return;
-    firstKeys();
-    if(board.inert){
-     const ready=new MutationObserver(()=>{if(!board.inert){ready.disconnect();firstKeys()}});
-     ready.observe(board,{attributes:true,attributeFilter:['inert']});
-    }
-    window.addEventListener('pageshow',firstKeys);
+    const d=frame.contentDocument;
+    const board=d?.getElementById('app'),waiting=d?.getElementById('loading');
+    if(!board||!waiting||stopped){halt('render');return}
+    const check=()=>{
+      if(stopped||!frame.isConnected){observer.disconnect();return}
+      if(waiting.hidden&&!board.inert){observer.disconnect();markReady();firstKeys();return}
+      if(waiting.textContent.includes('WebGL 2')){
+       observer.disconnect();const code=waiting.dataset.error;
+       halt(Object.prototype.hasOwnProperty.call(messages,code)?code:'render');return;
+      }
+      if(waiting.textContent)status.textContent=waiting.textContent;
+      watch();
+    };
+    const observer=new MutationObserver(check);
+    observer.observe(waiting,{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:true});
+    observer.observe(board,{attributes:true,attributeFilter:['inert']});
+    check();window.addEventListener('pageshow',firstKeys);
    },{once:true});
-   frame.srcdoc=text.replace('</style>',"@media(max-height:530px) and (orientation:landscape) and (pointer:coarse){\n #app[data-float=false] #pad{grid-template-rows:max(18px,calc(100% / 3.9)) minmax(0,1fr) max(20px,calc(100% / 3.9))}\n #app[data-float=false] #pad :is(#up,#down){height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}\n #app[data-float=false] #pad :is(#up,#down) svg{max-height:100%}\n}</style>");
-   document.body.id='playing3d';document.body.append(frame);
-   document.getElementById('boot').remove();document.body.classList.remove('loading');
-  }catch{status.textContent='다 받지 못했어. 연결을 확인해 줘.';retry.hidden=false}
-  finally{clearTimeout(timer);running=false}
+   window.addEventListener('message',e=>{
+    if(e.source!==frame.contentWindow||e.origin!==location.origin||e.data?.type!=='halo-crane-error')return;
+    const why=e.data.reason;
+    if(why==='lost'&&ready3d)halt(why);
+   });
+   const probe="<script>(()=>{const fail=reason=>parent.postMessage({type:'halo-crane-error',reason},new URL(document.baseURI).origin);addEventListener('webglcontextlost',e=>{if(e.target?.id==='field')fail('lost')},true)})();<\/script>";
+   // 서명 대신 고정한 파일 지문으로 판을 확인한 후 초기화 단계만 구분해요.
+   // 고급 설정을 기기가 거절한 경우 Three.js가 확보한 기본 컨텍스트로 한 번만 이어 가요.
+   const marked=text
+    .replace('Q=new Blob([g]).stream().pipeThrough(new DecompressionStream("gzip"))','Q=(window.preparing3d="unpack",new Blob([g]).stream().pipeThrough(new DecompressionStream("gzip")))')
+    .replace('s=await new wE().parseAsync(i,"")','s=(window.preparing3d="model",await new wE().parseAsync(i,""))')
+    .replace('e=new gE({canvas:B,antialias:!0,alpha:!0,powerPreference:"high-performance"})','e=(()=>{window.preparing3d="graphics";try{return new gE({canvas:B,antialias:!0,alpha:!0,powerPreference:"high-performance"})}catch(err){if(!/selected attributes/.test(err.message))throw err;return new gE({canvas:B,antialias:!1,alpha:!0,powerPreference:"default"})}})()')
+    .replace('e.outputColorSpace=uB,e.toneMapping=cs,e.toneMappingExposure=.97','window.preparing3d="render",e.outputColorSpace=uB,e.toneMapping=cs,e.toneMappingExposure=.97')
+    .replace('du().catch(t=>{console.error(t.message),','du().catch(t=>{zA("loading").dataset.error=window.preparing3d||"render",');
+   frame.srcdoc=marked.replace('</head>',probe+'</head>').replace('</style>',"@media(max-height:530px) and (orientation:landscape) and (pointer:coarse){\n #app[data-float=false] #pad{grid-template-rows:max(18px,calc(100% / 3.9)) minmax(0,1fr) max(20px,calc(100% / 3.9))}\n #app[data-float=false] #pad :is(#up,#down){height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}\n #app[data-float=false] #pad :is(#up,#down) svg{max-height:100%}\n}</style>");
+   document.body.append(frame);
+  }catch{halt(phase)}
  }
- retry.addEventListener('click',startThree);startThree();
+ startThree();
 }else{retry.addEventListener('click',boot);boot()}
 
 })();
