@@ -1505,7 +1505,7 @@ const restart=()=>{close();if(!refreshRound())reset()};
 function end(){
  if(!over)return;
  resultState(false);
- menu(won?'전원 퇴근!':'야근 확정…',score.toLocaleString('ko-KR')+'점 · 최고 '+best.toLocaleString('ko-KR')+'점<br>'+(won?(order==='reverse'?'왕자드 둘이 만났어! 다 같이 칼퇴야.':'결재 끝! 오늘은 다 같이 칼퇴야.'):'한계선 위에 2.75초 넘게 있었어.'),[['다시 출근',restart],...(!won&&undo?[['되돌리기',()=>{rollback();close()}]]:[])],pose(won?9:0,won?'congrats leave':'faint overtime'));
+ menu(won?'전원 퇴근!':'야근 확정…',score.toLocaleString('ko-KR')+'점 · 최고 '+best.toLocaleString('ko-KR')+'점<br>'+(won?(order==='reverse'?lineup.at(-1).name+' 둘이 만났어! 다 같이 칼퇴야.':'결재 끝! 오늘은 다 같이 칼퇴야.'):'한계선 위에 2.75초 넘게 있었어.'),[['다시 출근',restart],...(!won&&undo?[['되돌리기',()=>{rollback();close()}]]:[])],pose(won?9:0,won?'congrats leave':'faint overtime'));
 }
 function pause(){
  silence();save();menu('잠깐 쉬는 중','창을 닫아도 이 브라우저에 판이 남아.',[['이어서 하기',close],['새 판',()=>menu('다시 시작할까?','지금 점수는 사라져. 도감과 최고 기록은 남아.',[['아니, 계속 할래',close],['새로 시작',restart]])]],pose(active,'coffee night'));
@@ -1567,7 +1567,7 @@ window.addEventListener('pageshow',()=>{
 const orderButtons=[...$('orders').querySelectorAll('button')];
 function drawOrder(){
  $('ladder').replaceChildren();
- $('lastName').textContent=order==='reverse'?'왕자드':lineup.at(-1).name;
+ $('lastName').textContent=lineup.at(-1).name;
  for(const btn of orderButtons){
   const key=btn.dataset.order;
   btn.setAttribute('aria-pressed',String(key===order));
