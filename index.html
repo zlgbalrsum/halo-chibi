@@ -234,6 +234,14 @@ dialog .act.primary{background:var(--butter)}dialog .portrait{width:175px;height
  #craneLink svg{width:20px;height:20px}
 }
 
+
+@media(max-height:420px) and (orientation:landscape){
+ dialog[data-page=pause]{padding:12px 18px}
+ dialog[data-page=pause] .portrait{width:clamp(48px,calc(92dvh - 188px),175px);height:clamp(48px,calc(92dvh - 188px),175px)}
+ dialog[data-page=pause]:has(>#resumeOther:not([hidden])) .portrait{display:none}
+ #panel[data-page=pause]>#resumeOther{margin-block:2px}
+ dialog[data-page=pause]:has(>#resumeOther:not([hidden])) :is(h2,p){margin-block:4px}
+}
 body.loading>main,body.loading>dialog{display:none!important}
 #boot{width:min(calc(100vw - 34px),434px);overflow:hidden;background:#fffefa;color:#17283f;border:2px solid #17283f;border-radius:18px;box-shadow:0 6px #17283f,0 20px 30px #1630531a;text-align:center;font-family:system-ui,sans-serif}
 #boot header{margin:0;padding:12px 15px;background:linear-gradient(100deg,#b3302e,#0e487a);color:white;font-size:14px;display:flex;justify-content:space-between;font-weight:750;align-items:center}
