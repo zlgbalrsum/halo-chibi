@@ -2415,6 +2415,8 @@ boot().catch(e=>{$('loading').textContent='준비가 멈췄어. 새로고침해 
     const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
     if(sum!=='825f02e6f07e42f8031442ff457d471f0e2c14e3dc9812fcb2b033373c03edb0')throw Error('자료가 달라');
    }
+   // 새 판을 받은 뒤엔 지난 판 묶음을 비워. 안 비우면 판마다 30MB씩 쌓여.
+   if(cache)try{for(const old of await cache.keys())if(/\/office-[0-9a-f]+\.bin$/.test(old.url)&&old.url!==asset)await cache.delete(old)}catch{}
    if(cache&&!stored){try{
     await cache.put(asset,new Response(raw,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(total)}}));
    }catch{}}
@@ -2423,24 +2425,31 @@ boot().catch(e=>{$('loading').textContent='준비가 멈췄어. 새로고침해 
  }
  async function boot(){
   if(fetching||loaded)return;fetching=true;retry.hidden=true;attempt++;progress(0);status.textContent='치비와 목소리를 불러오는 중…';
-  const urls=[], voices=[];
+  const urls=[], voices=[], starts=[];
+  // 그림 천여 장의 주소를 한꺼번에 만들면 화면이 멈춰. 큰 묶음 하나만 두고 처음 쓸 때 만들어.
+  let pack;
+  const at=i=>{
+   if(!urls[i]){const kind=i<photos?'image/webp':i<photos+340?'audio/ogg':'font/woff2';urls[i]=URL.createObjectURL(pack.slice(starts[i],starts[i]+sizes[i],kind))}
+   return urls[i];
+  };
   let fonts;
   try {
    const raw=await download();let start=0;
    for(let i=0;i<sizes.length;i++){
-    const len=sizes[i],end=start+len,kind=i<photos?'image/webp':i<photos+340?'audio/ogg':'font/woff2';
-    if(kind==='audio/ogg'){voices.push(raw.slice(start,end));urls.push(null)}else urls.push(URL.createObjectURL(new Blob([raw.subarray(start,end)],{type:kind})));
-    start=end;
+    starts.push(start);
+    if(i>=photos&&i<photos+340)voices.push(raw.slice(start,start+sizes[i]));
+    start+=sizes[i];
    }
    if(start>=raw.byteLength)throw Error('음악이 없어');
    LOBBY.bytes=raw.slice(start);
+   pack=new Blob([raw]);
    status.textContent='첫 출근 준비 중…';
-   fonts=document.createElement('style');fonts.textContent=fontRules.replace(/@@(\d+)@@/g,(_,i)=>urls[+i]);document.head.append(fonts);
+   fonts=document.createElement('style');fonts.textContent=fontRules.replace(/@@(\d+)@@/g,(_,i)=>at(+i));document.head.append(fonts);
    // 그림 파일은 전부 받되 화면에 처음 나오는 그림만 미리 풀어 둬요.
    const warm=CAST.map(c=>c.art.hello[0]).concat(CAST[0].art.held);
-   await Promise.all([...new Set(warm)].map(i=>new Promise((ok,no)=>{const img=new Image();img.onload=ok;img.onerror=no;img.src=urls[i]})));
+   await Promise.all([...new Set(warm)].map(i=>new Promise((ok,no)=>{const img=new Image();img.onload=ok;img.onerror=no;img.src=at(i)})));
    await Promise.all([document.fonts?.load('17px jua','치비 뽑기'),document.fonts?.load('30px bagelfatone','내일은 출근!')]);
-   SPRITES.splice(0,photos,...urls.slice(0,photos));
+   for(let i=0;i<photos;i++)Object.defineProperty(SPRITES,i,{configurable:true,get:()=>at(i)});
    const clips=Object.values(window.CHI_VOICES).flatMap(actor=>Object.values(actor).flat());
    clips.forEach((c,i)=>{c.bytes=voices[i];delete c.url});
    loaded=true;

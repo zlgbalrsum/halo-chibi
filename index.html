@@ -339,6 +339,22 @@ dialog .act.primary{background:var(--butter)}dialog .portrait{width:175px;height
 @container (max-width:275px){#orders img{display:none}#orders button{font-size:13px}#modes{padding:0 1px}#modes button{min-width:35px;font-size:13px}}
 @media(max-height:590px) and (min-aspect-ratio:13/10){@container (max-width:275px){#orders button{font-size:11px}#modes button{min-width:32px;font-size:12px;height:43px}}}
 
+/* 점수가 커져도 이름표가 한 줄로 남게 해. */
+.scores u{text-decoration:none}
+.scores small{white-space:nowrap;flex:none}
+.scores[data-long="huge"] strong{font-size:clamp(14px,1.9em,34px)}
+@media(min-width:801px) and (max-width:1024px) and (min-aspect-ratio:1/1){.scores[data-long]:not([data-long=""])>div+div{font-size:17px}.scores[data-long]:not([data-long=""])>div+div small{font-size:14px}}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+ .scores[data-long="long"] strong{font-size:16px}.scores[data-long="long"]>div+div{font-size:14px}
+ .scores[data-long="huge"] strong{font-size:13px}.scores[data-long="huge"]>div+div{font-size:12px}
+}
+@media(max-width:350px){
+ .scores small u{display:none}
+ .scores strong{font-size:16px}.scores>div+div{font-size:13px}
+ .scores[data-long="long"] strong{font-size:12.5px}.scores[data-long="long"]>div+div{font-size:12px}
+ .scores[data-long="huge"] strong,.scores[data-long="huge"]>div+div{font-size:10px}
+}
+@media(max-height:590px) and (min-aspect-ratio:13/10){.scores small{white-space:normal;word-break:keep-all;flex:0 1 auto}}
 body.loading>main,body.loading>dialog{display:none!important}
 #boot{width:min(calc(100vw - 34px),434px);overflow:hidden;background:#fffefa;color:#17283f;border:2px solid #17283f;border-radius:18px;box-shadow:0 6px #17283f,0 20px 30px #1630531a;text-align:center;font-family:system-ui,sans-serif}
 #boot header{margin:0;padding:12px 15px;background:linear-gradient(100deg,#b3302e,#0e487a);color:white;font-size:14px;display:flex;justify-content:space-between;font-weight:750;align-items:center}
@@ -369,7 +385,7 @@ body.loading>main,body.loading>dialog{display:none!important}
  #to3d strong{font-size:14px}
  .side{gap:4px}
 }
-@media(orientation:portrait) and (max-width:380px){
+@media(orientation:portrait) and (max-width:480px){
  .side{width:calc(100vw - 12px);min-width:0}
  .side header .brand{width:56px}
  .side header h1{font-size:13px}
@@ -447,7 +463,7 @@ body#playing3d>main,body#playing3d>dialog,body#playing3d>svg{display:none!import
 <main>
   <aside class="side">
     <header><img class="brand" alt="H.A.L.O" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjcgMTAyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkguQS5MLk8gwrcgSGVhdmVuIEFuZCBMb3ctd29ybGQgT2ZmaWNlIj4KICA8ZyBmaWxsPSIjMGQ0OTc4IiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPgogICAgPHBhdGggZD0iTTQuMyAzLjM1SDE4LjJWMjguMTVINDcuMDZWMy4zNUg2MC45NlY2Ny4xOEg0Ny4wNlY0MC4ySDE4LjJWNjcuMThINC4zWiIvPgogICAgPGNpcmNsZSBjeD0iNzYuMTgiIGN5PSI1OS44NCIgcj0iOC4yIi8+CiAgICA8cGF0aCBkPSJNODcuNTQgNjcuMTggMTE2LjIgMy4zNUgxMzAuNjJMMTU5LjM4IDY3LjE4SDE0NC43NEwxMzguNzMgNTMuMDVIMTA4LjI4TDEwMi4yOCA2Ny4xOFpNMTEzLjA0IDQxLjkySDEzMy45OUwxMjMuNDkgMTcuNDNaIi8+CiAgICA8Y2lyY2xlIGN4PSIxNzAuNTIiIGN5PSI1OS44NCIgcj0iOC4yIi8+CiAgICA8cGF0aCBkPSJNMTg3LjI2IDMuMzVIMjAxLjJWNTUuMjJIMjMyLjE4VjY3LjE4SDE4Ny4yNloiLz4KICAgIDxjaXJjbGUgY3g9IjI0NS43IiBjeT0iNTkuODQiIHI9IjguMiIvPgogICAgPHBhdGggZD0iTTI5MC40NiAyLjE5QzMxMC4wNCAyLjE5IDMyNC4yMiAxNi4yMiAzMjQuMjIgMzUuMTVTMzEwLjA0IDY4LjA2IDI5MC40NiA2OC4wNiAyNTYuNjggNTQuMDggMjU2LjY4IDM1LjE1IDI3MC44OCAyLjE5IDI5MC40NiAyLjE5Wk0yOTAuNDYgMTQuMjNDMjc4LjkzIDE0LjIzIDI3MC42MiAyMi45NyAyNzAuNjIgMzUuMTVTMjc4LjkzIDU1Ljk5IDI5MC40NiA1NS45OSAzMTAuMyA0Ny4zMSAzMTAuMyAzNS4xNSAzMDEuOTkgMTQuMjMgMjkwLjQ2IDE0LjIzWiIvPgogIDwvZz4KICA8ZyBmaWxsPSIjMGMwYzFjIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgODAuMSkiPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNC40NSkiIGQ9Ik0wIDEuMTlIMy4xNlY3LjkySDEwLjQ4VjEuMTlIMTMuNjRWMThIMTAuNDhWMTAuNjJIMy4xNlYxOEgwWiIvPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjAuMTQpIiBkPSJNMTEuNDUgMTIuODZIMy4xQzMuMzEgMTQuOTUgNC42NSAxNS45MSA2LjgzIDE1LjkxIDguMjggMTUuOTEgOS40OCAxNS41NyAxMC44NCAxNC45VjE3LjM1QzkuNjUgMTguMDQgOC4wNiAxOC4zMyA2LjI2IDE4LjMzIDIuMzYgMTguMzMgMCAxNS44OCAwIDExLjg4IDAgOC4wOCAyLjUyIDUuMzIgNi4wNCA1LjMyIDkuNTYgNS4zMiAxMS40NSA3Ljc0IDExLjQ1IDExLjU0Wk0zLjExIDEwLjc0SDguNTRDOC40OSA4LjgzIDcuNiA3LjY0IDUuOTUgNy42NCA0LjQyIDcuNjQgMy4zNyA4LjggMy4xMSAxMC43NFoiLz4KICAgIDxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMzLjA1KSIgZD0iTS45NyA2LjQ3QzIuNDcgNS42OCAzLjg3IDUuMzIgNS42MyA1LjMyIDguNzUgNS4zMiAxMC41NCA2Ljk5IDEwLjU0IDEwLjE2VjE4SDcuNjFWMTYuNDFDNi43NiAxNy42NyA1LjQ5IDE4LjMyIDMuODggMTguMzIgMS41NCAxOC4zMiAwIDE2LjgzIDAgMTQuNTggMCAxMi4xNCAxLjYyIDEwLjkxIDQuNjYgMTAuNDdMNy41MSAxMC4wN1Y5LjgyQzcuNTEgOC40MyA2LjcgNy43NiA1LjExIDcuNzYgMy43NyA3Ljc2IDIuNDYgOC4yMSAuOTcgOS4xMlpNNy41MSAxMi4xIDUuMjUgMTIuNEMzLjczIDEyLjYyIDMgMTMuMTUgMyAxNC4yOCAzIDE1LjI2IDMuNzEgMTUuOTcgNC45IDE1Ljk3IDYuNDggMTUuOTcgNy41MSAxNC43MyA3LjUxIDEzLjA3WiIvPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDQuNzgpIiBkPSJNMCA1LjYxSDMuMzJMNi4yNCAxNC45MSA5LjE5IDUuNjFIMTIuNEw3LjkyIDE4SDQuNVoiLz4KICAgIDxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDU4LjIzKSIgZD0iTTExLjQ1IDEyLjg2SDMuMUMzLjMxIDE0Ljk1IDQuNjUgMTUuOTEgNi44MyAxNS45MSA4LjI4IDE1LjkxIDkuNDggMTUuNTcgMTAuODQgMTQuOVYxNy4zNUM5LjY1IDE4LjA0IDguMDYgMTguMzMgNi4yNiAxOC4zMyAyLjM2IDE4LjMzIDAgMTUuODggMCAxMS44OCAwIDguMDggMi41MiA1LjMyIDYuMDQgNS4zMiA5LjU2IDUuMzIgMTEuNDUgNy43NCAxMS40NSAxMS41NFpNMy4xMSAxMC43NEg4LjU0QzguNDkgOC44MyA3LjYgNy42NCA1Ljk1IDcuNjQgNC40MiA3LjY0IDMuMzcgOC44IDMuMTEgMTAuNzRaIi8+CiAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MS44NikiIGQ9Ik0wIDUuNjFIMy4wMlY3LjQ5QzMuOTIgNi4xIDUuMjcgNS4zMiA2Ljk2IDUuMzIgOS44NyA1LjMyIDExLjIgNy4wOCAxMS4yIDEwLjU3VjE4SDguMTNWMTEuMDZDOC4xMyA4LjkyIDcuNDEgNy45NCA1LjgxIDcuOTQgNC4yIDcuOTQgMy4wNyA5LjIzIDMuMDcgMTEuMDhWMThIMFoiLz4KICAgIDxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDkwLjI1KSIgZD0iTTAgMTggNS45NSAxLjE5SDkuNzZMMTUuNjUgMThIMTIuMTVMMTAuODQgMTRINC42N0wzLjM1IDE4Wk01LjQ3IDExLjQzSDEwLjAzTDcuNzcgNC4xNloiLz4KICAgIDxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEwNy4xNCkiIGQ9Ik0wIDUuNjFIMy4wMlY3LjQ5QzMuOTIgNi4xIDUuMjcgNS4zMiA2Ljk2IDUuMzIgOS44NyA1LjMyIDExLjIgNy4wOCAxMS4yIDEwLjU3VjE4SDguMTNWMTEuMDZDOC4xMyA4LjkyIDcuNDEgNy45NCA1LjgxIDcuOTQgNC4yIDcuOTQgMy4wNyA5LjIzIDMuMDcgMTEuMDhWMThIMFoiLz4KICAgIDxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyMS4wNCkiIGQ9Ik05LjAxIC4yMUgxMi4wNVYxOEg5LjAxVjE2LjI1QzguMTMgMTcuNjMgNi44MSAxOC4zMyA1LjA3IDE4LjMzIDEuOTcgMTguMzMgMCAxNS45OCAwIDEyLjA3IDAgOC4xNCAyLjE2IDUuMzIgNS41NSA1LjMyIDcuMDggNS4zMiA4LjIxIDUuODkgOS4wMSA3LjA3Wk05LjA1IDExLjIxQzkuMDUgOS4yMiA3Ljg4IDcuODQgNi4yIDcuODQgNC4yOCA3Ljg0IDMuMTUgOS4zNCAzLjE1IDExLjk0IDMuMTUgMTQuMzcgNC4xNiAxNS44MSA2LjEgMTUuODEgNy44MyAxNS44MSA5LjA1IDE0LjM4IDkuMDUgMTIuMjlaIi8+CiAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNDIuMDMpIiBkPSJNMCAxLjE5SDMuMTdWMTUuMjlIMTAuMTlWMThIMFoiLz4KICAgIDxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE1Mi44NCkiIGQ9Ik02LjMxIDUuMzJDMTAuMTggNS4zMiAxMi41NCA3LjggMTIuNTQgMTEuNzYgMTIuNTQgMTUuNzYgMTAuMSAxOC4zMyA2LjIgMTguMzMgMi40NSAxOC4zMyAwIDE1Ljg2IDAgMTEuOSAwIDcuODMgMi40NyA1LjMyIDYuMzEgNS4zMlpNNi4yNyA3LjgxQzQuMjYgNy44MSAzLjE0IDkuMjIgMy4xNCAxMS44MyAzLjE0IDE0LjM0IDQuMjIgMTUuODMgNi4yOSAxNS44MyA4LjMgMTUuODMgOS40IDE0LjM4IDkuNCAxMS44MSA5LjQgOS4yNCA4LjI3IDcuODEgNi4yNyA3LjgxWiIvPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTY2LjU0KSIgZD0iTTAgNS42MUgzLjE1TDUuMzUgMTQuNjMgNy43MiA1LjYxSDEwLjU2TDEyLjgzIDE0LjYzIDE0Ljk5IDUuNjFIMTcuOThMMTQuNDIgMThIMTEuMjZMOS4wNCA5LjM1IDYuNjYgMThIMy41MloiLz4KICAgIDxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE4NS45NCkiIGQ9Ik0wIDEwLjA2SDYuMzJWMTIuNDJIMFoiLz4KICAgIDxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE5My42OCkiIGQ9Ik0wIDUuNjFIMy4xNUw1LjM1IDE0LjYzIDcuNzIgNS42MUgxMC41NkwxMi44MyAxNC42MyAxNC45OSA1LjYxSDE3Ljk4TDE0LjQyIDE4SDExLjI2TDkuMDQgOS4zNSA2LjY2IDE4SDMuNTJaIi8+CiAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMTIuNCkiIGQ9Ik02LjMxIDUuMzJDMTAuMTggNS4zMiAxMi41NCA3LjggMTIuNTQgMTEuNzYgMTIuNTQgMTUuNzYgMTAuMSAxOC4zMyA2LjIgMTguMzMgMi40NSAxOC4zMyAwIDE1Ljg2IDAgMTEuOSAwIDcuODMgMi40NyA1LjMyIDYuMzEgNS4zMlpNNi4yNyA3LjgxQzQuMjYgNy44MSAzLjE0IDkuMjIgMy4xNCAxMS44MyAzLjE0IDE0LjM0IDQuMjIgMTUuODMgNi4yOSAxNS44MyA4LjMgMTUuODMgOS40IDE0LjM4IDkuNCAxMS44MSA5LjQgOS4yNCA4LjI3IDcuODEgNi4yNyA3LjgxWiIvPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjI3LjA1KSIgZD0iTTAgNS42MUgzLjA0VjcuOTJDMy42MiA2LjI0IDQuNzIgNS4zOSA2LjE5IDUuMzkgNi42MiA1LjM5IDYuOTggNS40NCA3LjI2IDUuNTRWOC40OEM2LjkyIDguMjkgNi40MyA4LjE2IDUuOTMgOC4xNiA0LjA5IDguMTYgMy4wNyA5LjY4IDMuMDcgMTIuMTRWMThIMFoiLz4KICAgIDxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIzNi4xNikiIGQ9Ik0wIC4yMUgzLjA3VjE4SDBaIi8+CiAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNDIuMDEpIiBkPSJNOS4wMSAuMjFIMTIuMDVWMThIOS4wMVYxNi4yNUM4LjEzIDE3LjYzIDYuODEgMTguMzMgNS4wNyAxOC4zMyAxLjk3IDE4LjMzIDAgMTUuOTggMCAxMi4wNyAwIDguMTQgMi4xNiA1LjMyIDUuNTUgNS4zMiA3LjA4IDUuMzIgOC4yMSA1Ljg5IDkuMDEgNy4wN1pNOS4wNSAxMS4yMUM5LjA1IDkuMjIgNy44OCA3Ljg0IDYuMiA3Ljg0IDQuMjggNy44NCAzLjE1IDkuMzQgMy4xNSAxMS45NCAzLjE1IDE0LjM3IDQuMTYgMTUuODEgNi4xIDE1LjgxIDcuODMgMTUuODEgOS4wNSAxNC4zOCA5LjA1IDEyLjI5WiIvPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjYxLjgpIiBkPSJNNy45OCAuODhDMTIuNzIgLjg4IDE1Ljk1IDQuMzYgMTUuOTUgOS41MiAxNS45NSAxNC44IDEyLjY3IDE4LjMyIDcuOSAxOC4zMiAzLjE4IDE4LjMyIDAgMTQuODUgMCA5LjcyIDAgNC4zNiAzLjIzIC44OCA3Ljk4IC44OFpNNy45OCAzLjYzQzUuMSAzLjYzIDMuMzIgNS45IDMuMzIgOS42MSAzLjMyIDEzLjI4IDUuMSAxNS41NiA3Ljk2IDE1LjU2IDEwLjg3IDE1LjU2IDEyLjY1IDEzLjI4IDEyLjY1IDkuNjEgMTIuNjUgNS45IDEwLjg4IDMuNjMgNy45OCAzLjYzWiIvPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjc4Ljk2KSIgZD0iTTIuMDEgMThWOC4wNEgwVjUuNjFIMi4wMVY0LjMyQzIuMDEgMS41OSAzLjc2IDAgNi41NSAwIDcuMTUgMCA3Ljc2IC4wNiA4LjI1IC4yVjIuNzdDNy44NiAyLjU5IDcuMzUgMi40OCA2Ljg2IDIuNDggNS43MyAyLjQ4IDUuMDggMy4xNCA1LjA4IDQuNDdWNS42MUg3Ljg5VjguMDRINS4wOFYxOFoiLz4KICAgIDxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4Ny4xMikiIGQ9Ik0yLjAxIDE4VjguMDRIMFY1LjYxSDIuMDFWNC4zMkMyLjAxIDEuNTkgMy43NiAwIDYuNTUgMCA3LjE1IDAgNy43NiAuMDYgOC4yNSAuMlYyLjc3QzcuODYgMi41OSA3LjM1IDIuNDggNi44NiAyLjQ4IDUuNzMgMi40OCA1LjA4IDMuMTQgNS4wOCA0LjQ3VjUuNjFINy44OVY4LjA0SDUuMDhWMThaIi8+CiAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyOTYuNTEpIiBkPSJNLjIyIDUuNjFIMy4yOVYxOEguMjJaTTEuNzUgLjI5QzIuNzcgLjI5IDMuNTEgMSAzLjUxIDEuOThTMi43NyAzLjY3IDEuNzUgMy42NyAwIDIuOTYgMCAxLjk4IC43MyAuMjkgMS43NSAuMjlaIi8+CiAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMDEuODMpIiBkPSJNOS43NCA4LjgxQzguNzggOC4xNyA3Ljg5IDcuOTEgNi45IDcuOTEgNC42NiA3LjkxIDMuMTkgOS40MSAzLjE5IDExLjkyIDMuMTkgMTQuMjkgNC41OSAxNS43NyA2Ljc4IDE1Ljc3IDcuOTQgMTUuNzcgOC44NiAxNS40MyA5Ljc1IDE0LjgxVjE3LjQ0QzguNzYgMTguMDUgNy41NyAxOC4zMyA2LjA4IDE4LjMzIDIuNDMgMTguMzMgMCAxNS44NSAwIDEyLjExIDAgOC4wNCAyLjYyIDUuMzIgNi41OCA1LjMyIDcuODMgNS4zMiA4LjkxIDUuNTUgOS43NCA1Ljk2WiIvPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzEyLjg4KSIgZD0iTTExLjQ1IDEyLjg2SDMuMUMzLjMxIDE0Ljk1IDQuNjUgMTUuOTEgNi44MyAxNS45MSA4LjI4IDE1LjkxIDkuNDggMTUuNTcgMTAuODQgMTQuOVYxNy4zNUM5LjY1IDE4LjA0IDguMDYgMTguMzMgNi4yNiAxOC4zMyAyLjM2IDE4LjMzIDAgMTUuODggMCAxMS44OCAwIDguMDggMi41MiA1LjMyIDYuMDQgNS4zMiA5LjU2IDUuMzIgMTEuNDUgNy43NCAxMS40NSAxMS41NFpNMy4xMSAxMC43NEg4LjU0QzguNDkgOC44MyA3LjYgNy42NCA1Ljk1IDcuNjQgNC40MiA3LjY0IDMuMzcgOC44IDMuMTEgMTAuNzRaIi8+CiAgPC9nPgo8L3N2Zz4K"><div class="department">천지합동청 · 사내 오락실</div><h1>오늘은 <b>칼퇴!</b></h1></header>
-    <section class="scores paper"><div><small>지금 점수</small><strong id="score">0</strong></div><div><small><svg><use href="#star"/></svg> 최고 기록</small><span id="best">0</span></div></section>
+    <section class="scores paper"><div><small>지금<u> 점수</u></small><strong id="score">0</strong></div><div><small><svg><use href="#star"/></svg> 최고<u> 기록</u></small><span id="best">0</span></div></section>
     <section class="next paper"><div class="strap"></div><div class="id-top">대기자 <span>H.A.L.O ID CARD</span></div><img id="nextPic" alt=""><b id="nextName"></b><span class="label">다음</span><div id="job"></div><div class="barcode"></div><img id="seal" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjYgNiA4OCA4OCI+PGcgaWQ9Im1pbmkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYuOTU0ODg1MjM1NzMyMDE0IDYuNjI0MzE3NjE3ODY2MDA1KSBzY2FsZSgwLjQxNjg3MzQ0OTEzMTUxMzY0KSI+PHBhdGggZmlsbD0iIzJjODNhZCIgZD0iTTk3LjcgNTcuOEM4NCA1Ni44IDc3LjcgNTIuMSA3Ny43IDQ1LjQgQzc3LjcgMzguMyA5MC4xIDM1LjQgODguNiAyMC40UTk0LjQgMjMuOCA5NCAzMC42IEMxMDUuOCAyNS40IDkzLjMgMTMgMTA5LjUgMy4zQzEwNi4zIDE1LjcgMTE5LjkgMTkuNCAxMTUuOSAzMCBRMTI0LjIgMjggMTIyIDE3UTEyOCAyMS4xIDEyOSAzMC4yQzEzMC4xIDM3LjEgMTM5IDM3LjkgMTM5IDQ1LjUgQzEzOSA1Mi4yIDEzMC4xIDU2LjUgMTE4LjIgNTcuN0wxMTUuMSA1MCBDMTM2LjIgNDggMTMyLjcgNDAuOCAxMDguMyA0MC44QzgzLjkgNDAuOCA4MC43IDQ4IDEwMSA1MFoiLz48cGF0aCBmaWxsPSIjMmM4M2FkIiBkPSJNMTA0LjYgNTAuMkMxMDYgNjIuOSA5OC4xIDY4IDEwMi42IDc1LjEgQzEwNi4xIDgwLjcgOTYgODUuNSAxMDIuNSA5My41UTEwNy41IDEwMC41IDEwMC40IDEwOC43IFExMDUuNCAxMTcgMTA0LjkgMTI1LjVMOTQuNSAxMTUuOCBDODYuMiAxMjIuOCAxMDkuNyAxMzEuNiAxMDQuMSAxNTQuNSBDOTguNiAxMzEuNSA3NS40IDEyOS44IDg3LjQgMTA2LjlMNzggMTE4TDc0LjUgMTEyLjYgTDY4LjcgMTI5LjFMNjQgMTE5LjdRNjIgMTM1LjUgODAgMTUxLjFMNzAgMTQ5LjMgQzg2LjIgMTY4LjQgOTkgMTkxIDg5LjggMjA0LjhRODcuNCAxODYuNSA2OS4zIDE2OSBRNzcgMTg3LjcgNjkuMyAxOThRNjYgMTgxIDUxLjcgMTYzLjhRNTYuNiAxNzkuNiA1MS45IDE4OC4xIFE0NS43IDE3Mi44IDMyLjcgMTU0LjhRMzQuMyAxNjUuNyAzMC4zIDE3MC44TDIwLjggMTM1LjIgUTE4LjQgMTQ0LjggMTIuNCAxNDdDMTQgMTMzLjcgOC4xIDExNS41IDE0LjEgOTYuN0wzIDEwMy43IEM4LjIgOTEuMyA5IDc5LjYgMTguOSA2My41UTEwLjYgNjUuNyA1LjEgNjMuMiBDMTQuNCA1OS41IDE5LjYgNDkgMzEuNyA0MS44UTI0IDQwLjggMjAuNiAzNi4xIEMzNC45IDM3IDUwLjUgMTMuMSA2OC44IDEyLjYgQzc5LjYgMTIuNCA4Mi41IDE3LjUgNzYuOSAyNi4zIEM2My4xIDQ4LjYgNjUuNCA2OS4yIDg3IDc5LjlRODQuNSA2OC4yIDkyLjggNjMuMiBROTEuMSA3MC42IDk0LjIgNzUuNlE5NS4xIDY1LjkgMTA0LjYgNTAuMloiLz48cGF0aCBmaWxsPSIjYjMyZjJjIiBkPSJNMTEyIDUwLjJDMTEwLjggNjQuNiAxMTcuOSA2OCAxMTMuNSA3NS4yIEMxMDkuOSA4MS41IDEyMC43IDg2LjQgMTE0LjIgOTRRMTA5LjIgMTAxLjUgMTE2LjUgMTA5LjYgUTExMC43IDExOS41IDExMi4zIDEyNS41TDEyMy40IDExNS44IEMxMzEuMyAxMjQuNiAxMDYuOCAxMzAuNiAxMTIuNyAxNTQuNSBDMTE4LjEgMTM5IDEyNC44IDEzNyAxMzEuNyAxMjYuOSBDMTM3LjIgMTE4LjYgMTI3LjggMTE3LjIgMTMxLjMgMTA5LjcgQzEzNiA5OS44IDE1NS4yIDEwMy43IDE0Ni4xIDEyOS44IEMxNTggMTE0LjEgMTY2IDExOS44IDE2MC4xIDEzNy45IEMxNTIuOCAxNjAuMyAxMzcuMiAxODkuMSAxMTYgMjAyLjUgQzE0NS43IDE5OC45IDE2NC43IDE1OC4zIDE3Ni43IDE1My42IFExODEuNSAxNTMuMiAxNzIuMiAxNzQuM0MxOTEuMSAxNjIuNCAxODYuOCAxMzMuMyAxOTUuNSAxMTkuNCBRMTk4LjEgMTE5LjQgMTk5IDEzNi43QzIwOCAxMTUuNSAyMDEuOSA5MC4yIDE5NS4xIDY1LjUgUTE4NiAzNS40IDE1NyAyMC40UTE0MSA4LjcgMTI3LjcgMTMuN1ExNDcuNSAyMi40IDE0NC40IDI5LjMgQzE1Ni45IDQ5LjggMTQ0LjcgNzQuOSAxMjkuMiA4MC4yUTEzMi42IDY5LjIgMTIzLjkgNjMuMiBRMTI1LjcgNzAuOCAxMjIuMyA3NS42UTEyMS45IDY2LjkgMTEyIDUwLjJaIi8+PC9nPjwvc3ZnPg=="></section>
     <div class="radio paper"><div class="antenna"></div><div class="dial"><i></i> 사내 방송 <em></em></div><div class="sound-line"><button id="musicBtn" aria-label="로비 음악"><svg><use href="#notes"/></svg></button><label>배경 음악<input type="range" id="bgLevel" min="0" max="100" value="40"></label><span id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div><div class="sound-line"><button id="radioBtn" aria-label="치비 말소리 켜기"><svg><use href="#quiet"/></svg></button><label>말소리<input type="range" id="volume" min="0" max="100" value="65"></label><i class="dial-knob"></i></div></div>
     <div class="arcade-links">
@@ -1147,18 +1163,25 @@ let mode=recall(modeKey,RULES),rule=RULES[mode],R=rule.radii,LIMIT=rule.limit;
 const keyFor=(order,mode)=>saveKey+(mode==='normal'?'':'.'+mode)+(order==='reverse'?'.reverse':'');
 const boardKey=()=>keyFor(order,mode);
 const boardKeys=Object.keys(RULES).flatMap(m=>Object.keys(lineups).map(o=>keyFor(o,m)));
+// 저장 칸이 꽉 차면 못 적은 자료를 이 창에서만 이어 써요. 옛 저장본을 다른 창의 판으로 착각하지 않게요.
+const memory=new Map(),unsaved=new Set();
 const readData=key=>{
+ const own=memory.get(key)??{};
  try{
   const data=JSON.parse(localStorage.getItem(key));
-  if(data&&typeof data==='object'&&!Array.isArray(data))return data;
+  if(data&&typeof data==='object'&&!Array.isArray(data)&&(!unsaved.has(key)||(data.revision??0)>(own.revision??0)))return data;
  }catch{}
- return memory.get(key)??{};
+ return own;
 };
-const memory=new Map();
+let warnedFull=false;
 function store(key,data){
  const json=JSON.stringify(data);
  memory.set(key,data);
- try{if(localStorage.getItem(key)!==json)localStorage.setItem(key,json)}catch{}
+ try{if(localStorage.getItem(key)!==json)localStorage.setItem(key,json);unsaved.delete(key)}
+ catch{
+  unsaved.add(key);
+  if(!warnedFull){warnedFull=true;setStatus('저장 칸이 꽉 찼어. 이 창에서만 이어져',8)}
+ }
 }
 
 const craneLink=$('craneLink');
@@ -1181,8 +1204,9 @@ function prefersVoice(data){
  if(data?.voiceDefaults===1)return data.sound!==false;
  return !(data?.sound===false&&Number.isFinite(data.volume)&&data.volume!==.65);
 }
+const isArt=i=>Number.isInteger(i)&&i>=0&&i<SPRITES.length;
 const hasRecordings=!!window.CHI_VOICES?.[lineup[0].id]?.fall?.[0]?.url;
-let best=Number.isSafeInteger(old.best)?old.best:0,opened=new Set((Array.isArray(old.seen)?old.seen:[]).filter(i=>Number.isInteger(i)&&SPRITES[i])),sound=hasRecordings&&prefersVoice(old);
+let best=Number.isSafeInteger(old.best)?old.best:0,opened=new Set((Array.isArray(old.seen)?old.seen:[]).filter(isArt)),sound=hasRecordings&&prefersVoice(old);
 const images=new Map(), pools=new Map(), bits=[];
 let all=lineup.map(c=>[...new Set(Object.values(c.art).flat())]);
 // 대표 자세는 열 명 모두 먼저 읽어요. 다음 그림이 풀리는 동안에는 직전 그림을 계속 써요.
@@ -1402,7 +1426,9 @@ function speak(i,event,rank=1,force=false){
  speakEl.replaceChildren();const b=document.createElement('b');b.textContent=char.name;speakEl.append(b,clip.text);speakEl.hidden=false;
  vTimer=setTimeout(()=>{speakEl.hidden=true;voiceRank=-1},Math.max(1350,clip.d*1000+150));
 }
-const hudText=()=>{drawHelpers();$('score').textContent=score.toLocaleString('ko-KR');$('best').textContent=best.toLocaleString('ko-KR');$('undo').disabled=stale||!undo;$('seen').textContent=opened.size+'/'+SPRITES.length};
+// 여섯 자리부터는 글자를 조금 줄여 이름표가 밀리지 않게 해요.
+const roomy=()=>{const n=Math.max(score,best);return n<1e5?'':n<1e6?'long':'huge'};
+const hudText=()=>{drawHelpers();document.querySelector('.scores').dataset.long=roomy();$('score').textContent=score.toLocaleString('ko-KR');$('best').textContent=best.toLocaleString('ko-KR');$('undo').disabled=stale||!undo;$('seen').textContent=opened.size+'/'+SPRITES.length};
 function update(){
  hudText();$('current').textContent=lineup[active].name;document.querySelector('.nametag i').style.background=lineup[active].colors.name[1];
  $('job').textContent=lineup[next].post; $('volume').value=volume*100; $('radioBtn').setAttribute('aria-label',sound?'말소리 끄기':'말소리 켜기'); $('radioBtn').querySelector('use').setAttribute('href',sound?'#aud':'#quiet');
@@ -1576,7 +1602,7 @@ function waitForOther(){
 function syncRecords(data){
  if(!data||typeof data!=='object')return;
  if(Number.isSafeInteger(data.best))best=Math.max(best,data.best);
- if(Array.isArray(data.seen))for(const id of data.seen)if(Number.isInteger(id)&&SPRITES[id])opened.add(id);
+ if(Array.isArray(data.seen))for(const id of data.seen)if(isArt(id))opened.add(id);
  hudText();
 }
 function save(reason='round'){
@@ -1629,7 +1655,11 @@ function checkOther(){
  if((data.revision??0)!==revision)waitForOther();
 }
 window.addEventListener('storage',event=>{
- if(event.key===prefsKey||boardKeys.includes(event.key))checkOther();
+ if(event.key!==prefsKey&&!boardKeys.includes(event.key))return;
+ // 내가 못 적은 사이 다른 창이 적었어요. 그 판을 덮지 않고 이어받을 수 있게 멈춰요.
+ const missed=unsaved.delete(event.key)&&event.key===boardKey();
+ checkOther();
+ if(missed&&started){waitForOther();revision=Math.min(revision,load().revision??0)}
 });
 window.addEventListener('focus',checkOther);
 window.addEventListener('pageshow',checkOther);
@@ -1807,8 +1837,6 @@ function paint(){
  if(danger){c.fillStyle='#f5516520';c.fillRect(0,-LIFT,W,LIMIT+LIFT);c.fillStyle='#d03756';c.fillRect(0,-LIFT,W*Math.min(1,danger/rule.overflow),7)}
  if(picking){
   c.fillStyle='#17283f1c';c.fillRect(0,-LIFT,W,630);
-  c.font='21px jua';c.textAlign='center';c.lineJoin='round';c.lineWidth=5;c.strokeStyle='#fffefa';c.fillStyle='#b3302e';
-  c.strokeText('누구 먼저 퇴근시킬까?',200,-22);c.fillText('누구 먼저 퇴근시킬까?',200,-22);
  }else if(!over&&mix<=0&&delay<.21){
   const r=R[active],dy=-13+(calm?0:Math.sin(now*3)*2);let to=H-r;
   for(const b of world.balls){const d=Math.abs(b.x-x);if(d<b.r+r)to=Math.min(to,b.y-Math.sqrt((b.r+r)**2-d*d))}
@@ -1851,6 +1879,11 @@ function paint(){
     c.stroke();c.restore();
   }
   if(w){c.fillStyle='#494d7e';for(let i=0;i<2;i++){c.beginPath();c.ellipse(b.x-w*(b.r+6+i*7),b.y+b.r*.55,2+i,1.4,0,0,2*PI);c.fill()}}
+ }
+ // 막 떨어지던 치비가 안내를 가리지 않게 글은 치비보다 나중에 써요.
+ if(picking){
+  c.font='21px jua';c.textAlign='center';c.lineJoin='round';c.lineWidth=5;c.strokeStyle='#fffefa';c.fillStyle='#b3302e';
+  c.strokeText('누구 먼저 퇴근시킬까?',200,-22);c.fillText('누구 먼저 퇴근시킬까?',200,-22);
  }
  // 살짝 움찔한 다음 가까운 옆문으로 휙 나가요.
  for(const f of flyers){
@@ -1910,7 +1943,7 @@ function end(){
  menu(won?'전원 퇴근!':'야근 확정…','<span class="mode-tag" data-mode="'+mode+'">'+rule.name+'</span> '+score.toLocaleString('ko-KR')+'점 · 최고 '+best.toLocaleString('ko-KR')+'점<br>'+(won?(order==='reverse'?lineup.at(-1).name+' 둘이 만났어! 다 같이 칼퇴야.':'결재 끝! 오늘은 다 같이 칼퇴야.'):'한계선 위에 '+rule.overflow+'초 넘게 있었어.'),[['다시 출근',restart],...(!won&&undo?[['되돌리기',()=>{rollback();close()}]]:[])],pose(won?9:0,won?'congrats leave':'faint overtime'));
 }
 function pause(){
- silence();save();menu('잠깐 쉬는 중','창을 닫아도 이 브라우저에 판이 남아.',[['이어서 하기',close],['새 판',()=>menu('다시 시작할까?','지금 점수는 사라져. 도감과 최고 기록은 남아.',[['아니, 계속 할래',close],['새로 시작',restart]])]],pose(active,'coffee night'));
+ silence();save();menu('잠깐 쉬는 중',unsaved.has(boardKey())?'저장 칸이 꽉 찼어. 창을 닫으면 이 판은 사라져.':'창을 닫아도 이 브라우저에 판이 남아.',[['이어서 하기',close],['새 판',()=>menu('다시 시작할까?','지금 점수는 사라져. 도감과 최고 기록은 남아.',[['아니, 계속 할래',close],['새로 시작',restart]])]],pose(active,'coffee night'));
  modal.dataset.page='pause';showOther();
 }
 $('reviewResult').onclick=end;
@@ -2065,6 +2098,8 @@ openBoard();paint();tick=requestAnimationFrame(animate);
     const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
     if(sum!=='825f02e6f07e42f8031442ff457d471f0e2c14e3dc9812fcb2b033373c03edb0')throw Error('자료가 달라');
    }
+   // 새 판을 받은 뒤엔 지난 판 묶음을 비워. 안 비우면 판마다 30MB씩 쌓여.
+   if(cache)try{for(const old of await cache.keys())if(/\/office-[0-9a-f]+\.bin$/.test(old.url)&&old.url!==asset)await cache.delete(old)}catch{}
    if(cache&&!stored){try{
     await cache.put(asset,new Response(raw,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(total)}}));
    }catch{}}
@@ -2073,32 +2108,38 @@ openBoard();paint();tick=requestAnimationFrame(animate);
  }
  async function boot(){
   if(fetching||loaded)return;fetching=true;retry.hidden=true;attempt++;progress(0);status.textContent='치비와 목소리를 불러오는 중…';
-  const urls=[];
+  const urls=[], starts=[];
+  // 그림 천여 장의 주소를 한꺼번에 만들면 화면이 멈춰. 큰 묶음 하나만 두고 처음 쓸 때 만들어.
+  let pack;
+  const at=i=>{
+   if(!urls[i]){const kind=i<photos?'image/webp':i<photos+340?'audio/ogg':'font/woff2';urls[i]=URL.createObjectURL(pack.slice(starts[i],starts[i]+sizes[i],kind))}
+   return urls[i];
+  };
   let fonts;
   try {
    const raw=await download();let start=0;
    for(let i=0;i<sizes.length;i++){
-    const len=sizes[i],end=start+len,kind=i<photos?'image/webp':i<photos+340?'audio/ogg':'font/woff2';
-    urls.push(URL.createObjectURL(new Blob([raw.subarray(start,end)],{type:kind})));
-    start=end;
+    starts.push(start);
+    start+=sizes[i];
    }
    if(start>=raw.byteLength)throw Error('음악이 없어');
    LOBBY.bytes=raw.slice(start);
+   pack=new Blob([raw]);
    status.textContent='첫 출근 준비 중…';
-   fonts=document.createElement('style');fonts.textContent=fontRules.replace(/@@(\d+)@@/g,(_,i)=>urls[+i]);document.head.append(fonts);
+   fonts=document.createElement('style');fonts.textContent=fontRules.replace(/@@(\d+)@@/g,(_,i)=>at(+i));document.head.append(fonts);
    // 그림 파일은 전부 받되 화면에 처음 나오는 그림만 미리 풀어 둬요.
    const warm=CAST.map(c=>c.art.hello[0]).concat(CAST[0].art.held);
-   await Promise.all([...new Set(warm)].map(i=>new Promise((ok,no)=>{const img=new Image();img.onload=ok;img.onerror=no;img.src=urls[i]})));
+   await Promise.all([...new Set(warm)].map(i=>new Promise((ok,no)=>{const img=new Image();img.onload=ok;img.onerror=no;img.src=at(i)})));
    await Promise.all([document.fonts?.load('17px jua','자드키엘 칼퇴'),document.fonts?.load('30px bagelfatone','오늘은 칼퇴!')]);
-   SPRITES.splice(0,photos,...urls.slice(0,photos));
+   for(let i=0;i<photos;i++)Object.defineProperty(SPRITES,i,{configurable:true,get:()=>at(i)});
    const clips=Object.values(window.CHI_VOICES).flatMap(actor=>Object.values(actor).flat());
-   clips.forEach((c,i)=>c.url=urls[photos+i]);
+   clips.forEach((c,i)=>Object.defineProperty(c,'url',{configurable:true,get:()=>at(photos+i)}));
    loaded=true;
    document.body.classList.remove('loading');document.getElementById('boot').remove();
    openOffice();
   }catch(e){
    if(loaded)throw e;
-   for(const url of urls)URL.revokeObjectURL(url);fonts?.remove();
+   for(const url of urls)if(url)URL.revokeObjectURL(url);fonts?.remove();
    status.textContent='다 받지 못했어. 연결을 확인해 줘.';retry.hidden=false;
   }finally{fetching=false}
  }
@@ -2172,7 +2213,7 @@ if(originalMode){
   document.body.id='playing3d';document.body.classList.remove('loading');gateway.hidden=true;
   frame3d.style.visibility='visible';
  }
- const files={"main":{"url":"arcade-a57a8c9a95e58675.bin","size":22692587,"hash":"a57a8c9a95e58675c3d20a9dc620db96405fd500a079e99eb0286da09eb45a09"},"program":{"url":"play-program-b30f6ea862d3ff79.bin","size":983312,"hash":"b30f6ea862d3ff798e128730172fdb4cd9688c23739077117e5fc78b121717dd"},"lite":{"url":"play-lite-cead031e116725a7.bin","size":8380746,"hash":"cead031e116725a777791a681bc90a5cecef541a8152550b70bcb871eb4062ca"},"tiles":{"url":"play-tiles-f82f921789762709.bin","size":1578608,"hash":"f82f9217897627095e3615d77ee6959478583aab21db3de5a0f79a4d1f9d52fc"}}, slots=[[488, 1057967], [1089481, 22076933], [22077165, 29003517]];
+ const files={"main":{"url":"arcade-a57a8c9a95e58675.bin","size":22692587,"hash":"a57a8c9a95e58675c3d20a9dc620db96405fd500a079e99eb0286da09eb45a09"},"program":{"url":"play-program-9acf958be2607467.bin","size":974180,"hash":"9acf958be26074679f7314d0beb93bfcd16e9ba2512ab1e88dbffa81d83cb5d5"},"lite":{"url":"play-lite-765590c201896c83.bin","size":8381105,"hash":"765590c201896c8360cd57a3c1376f365c43ab08049a24e65b3fb3e69669be21"},"tiles":{"url":"play-tiles-f82f921789762709.bin","size":1578608,"hash":"f82f9217897627095e3615d77ee6959478583aab21db3de5a0f79a4d1f9d52fc"}}, slots=[[488, 1057967], [1089481, 22076933], [22077165, 29003517]];
  const template="@media(max-height:530px) and (orientation:landscape) and (pointer:coarse){\n #app[data-float=false] #pad{grid-template-rows:max(18px,calc(100% / 3.9)) minmax(0,1fr) max(20px,calc(100% / 3.9))}\n #app[data-float=false] #pad :is(#up,#down){height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}\n #app[data-float=false] #pad :is(#up,#down) svg{max-height:100%}\n}</style>";
  const blocked=reason=>Object.assign(Error(reason),{reason});
  const safeReason=e=>Object.prototype.hasOwnProperty.call(messages,e?.reason)?e.reason:'network';
@@ -2214,6 +2255,10 @@ if(originalMode){
    if(used!==meta.size)throw blocked('package');
    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),v=>v.toString(16).padStart(2,'0')).join('');
    if(hash!==meta.hash)throw blocked('package');
+   if(cache)try{
+    const keep=new Set(Object.values(files).map(f=>new URL(f.url,document.baseURI).href));
+    for(const old of await cache.keys())if(/\/(?:arcade|play-[a-z]+)-[0-9a-f]+\.bin$/.test(old.url)&&!keep.has(old.url))await cache.delete(old);
+   }catch{}
    if(cache&&!stored&&!skip)try{await cache.put(path,new Response(raw,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(meta.size)}}))}catch{}
    if(cache&&skip)try{await cache.put(path,new Response(raw))}catch{}
    return raw;
