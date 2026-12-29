@@ -187,7 +187,7 @@ nav [aria-pressed=false]:after{content:'';position:absolute;width:26px;height:2p
 #panel:not([open]){display:none}
 #panel.plain[open]{display:block;position:fixed;inset:0;margin:auto;height:max-content;z-index:15;overflow:auto;box-shadow:0 0 0 120vmax #102642b3}
 #panel.plain[open]+*{pointer-events:none}
-@media(max-width:380px){.ticket h3{font-size:10px;letter-spacing:0;gap:5px;padding-inline:7px}}@media(max-width:340px){.ticket h3{font-size:9px;padding-inline:5px}}</style>
+@media(max-height:790px){.ticket h3{letter-spacing:0;gap:6px}}@media(max-width:380px){.ticket h3{font-size:10px;letter-spacing:0;gap:5px;padding-inline:7px}}@media(max-width:340px){.ticket h3{font-size:9px;padding-inline:5px}}</style>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true"><defs>
