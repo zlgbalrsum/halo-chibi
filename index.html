@@ -1858,6 +1858,7 @@ if(originalMode){
   lost:'그래픽 연결이 끊겨 게임이 멈췄어.',
   unpack:'이 브라우저에서는 게임 파일을 풀 수 없어.',
   security:'이 브라우저에서는 파일을 확인할 수 없어.',
+  canvas:'이 브라우저에서는 호환 모드 화면이 열리지 않아.',
   model:'치비 모형을 준비하지 못했어.',
   package:'게임 파일을 다 받지 못했어.',
   network:'게임 파일을 받는 중에 연결이 끊겼어.',
@@ -1905,94 +1906,148 @@ if(originalMode){
   document.body.id='playing3d';document.body.classList.remove('loading');gateway.hidden=true;
   frame3d.style.visibility='visible';
  }
- let running=false,requested=0;try{if(['network','package','unpack'].includes(sessionStorage.getItem('halo.arcade.reload')))requested=1;sessionStorage.removeItem('halo.arcade.reload')}catch{}
- const amount=22692587,source='arcade-a57a8c9a95e58675.bin';
- function report(n){
-  bar.max=amount;bar.value=n;
-  label.textContent=(n/1e6).toFixed(1)+' / '+(amount/1e6).toFixed(1)+' MB';
-  label.title=n.toLocaleString('ko-KR')+' / '+amount.toLocaleString('ko-KR')+' 바이트';
-  percent.textContent=Math.floor(n*100/amount)+'%';
- }
- async function startThree(){
-  if(running||switching)return;
-  running=true;requested++;report(0);retry.hidden=true;
-  status.textContent='치비 인형과 목소리를 불러오는 중…';
-  let cache,stored;
-  ctl=new AbortController();const touch=()=>watch(30000);
-  const path=new URL(source,document.baseURI).href;
+ const files={"main":{"url":"arcade-a57a8c9a95e58675.bin","size":22692587,"hash":"a57a8c9a95e58675c3d20a9dc620db96405fd500a079e99eb0286da09eb45a09"},"program":{"url":"play-program-b30f6ea862d3ff79.bin","size":983312,"hash":"b30f6ea862d3ff798e128730172fdb4cd9688c23739077117e5fc78b121717dd"},"lite":{"url":"play-lite-cead031e116725a7.bin","size":8380746,"hash":"cead031e116725a777791a681bc90a5cecef541a8152550b70bcb871eb4062ca"},"tiles":{"url":"play-tiles-f82f921789762709.bin","size":1578608,"hash":"f82f9217897627095e3615d77ee6959478583aab21db3de5a0f79a4d1f9d52fc"}}, slots=[[488, 1057967], [1089481, 22076933], [22077165, 29003517]];
+ const template="@media(max-height:530px) and (orientation:landscape) and (pointer:coarse){\n #app[data-float=false] #pad{grid-template-rows:max(18px,calc(100% / 3.9)) minmax(0,1fr) max(20px,calc(100% / 3.9))}\n #app[data-float=false] #pad :is(#up,#down){height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}\n #app[data-float=false] #pad :is(#up,#down) svg{max-height:100%}\n}</style>";
+ const blocked=reason=>Object.assign(Error(reason),{reason});
+ const safeReason=e=>Object.prototype.hasOwnProperty.call(messages,e?.reason)?e.reason:'network';
+ let bypass=false;
+ try{bypass=['network','package','unpack'].includes(sessionStorage.getItem('halo.arcade.reload'));sessionStorage.removeItem('halo.arcade.reload')}catch{}
+ async function fetchGame(meta,total,offset,skip=false){
+  const path=new URL(meta.url,document.baseURI).href;
+  const abort=new AbortController();
+  let timer,cache,stored;
+  const touch=()=>{clearTimeout(timer);timer=setTimeout(()=>abort.abort(),30000);if(!ready3d)watch(32000)};
+  const draw=n=>{
+   if(ready3d)return;
+   const used=n+offset;
+   bar.max=total;bar.value=used;
+   label.textContent=(used/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB';
+   label.title=used.toLocaleString('ko-KR')+' / '+total.toLocaleString('ko-KR')+' 바이트';
+   percent.textContent=Math.floor(used*100/total)+'%';
+  };
   try{
-   touch();
-   if(typeof WebGL2RenderingContext==='undefined'){halt('unsupported');return}
-   if(!window.DecompressionStream||!Blob.prototype.stream){halt('unpack');return}
-   if(!window.crypto?.subtle){halt('security');return}
-   try{cache=await window.caches.open('halo-chibi-content-v1');if(requested===1)stored=await cache.match(path)}catch{}
-   if(stopped||switching)return;const r=stored||await fetch(path,{cache:requested===1?'force-cache':'reload',signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
-   if(!r.ok)throw Error();
-   const raw=new Uint8Array(amount);let used=0;
+   draw(0);touch();
+   if(!ready3d)ctl=abort;
+   try{cache=await window.caches.open('halo-chibi-content-v1');if(!skip)stored=await cache.match(path)}catch{}
+   if(stopped||switching)throw blocked('timeout');
+   const r=stored||await fetch(path,{cache:skip?'reload':'force-cache',signal:abort.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+   if(!r.ok)throw blocked('network');
+   const raw=new Uint8Array(meta.size);let used=0;
    if(r.body?.getReader){
     const reader=r.body.getReader();
-    for(;;){const piece=await reader.read();if(piece.done)break;touch();raw.set(piece.value,used);used+=piece.value.byteLength;report(used)}
-   }else{const arr=await r.arrayBuffer();raw.set(new Uint8Array(arr));used=arr.byteLength;report(used)}
-   phase='package';touch();if(used!==amount)throw Error();
-   status.textContent='인형 50개를 준비하는 중…';
-   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),v=>v.toString(16).padStart(2,'0')).join('');
-   if(hash!=='a57a8c9a95e58675c3d20a9dc620db96405fd500a079e99eb0286da09eb45a09')throw Error();
-   if(cache&&!stored)try{await cache.put(path,new Response(raw,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(amount)}}))}catch{}
-   phase='unpack';touch();const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
-   const text=await new Response(stream).text();
-   if(stopped||switching)return;if(!text.startsWith('<!doctype html>'))throw Error()
-   phase='render';watch();
-   const frame=frame3d=document.createElement('iframe');
-   frame.id='arcade3d';frame.title='내일은 출근! 3D';frame.allowFullscreen=true;
-   frame.style.visibility='hidden';
-   function firstKeys(){
-    if(!frame.isConnected||switching||!mode3d()||!ready3d)return;
-    const view=frame.contentDocument,board=view?.getElementById('app'),field=view?.getElementById('field');
-    if(!board||!field||view.querySelector('dialog[open]'))return;
-    const outer=document.activeElement,inner=view.activeElement;
-    if(outer!==document.body&&outer!==frame&&outer!==document.documentElement)return;
-    if(inner!==view.body&&inner!==view.documentElement&&inner!==field)return;
-    frame.focus({preventScroll:true});
-    if(!board.inert)field.focus({preventScroll:true});
+    for(;;){
+     const result=await reader.read();if(result.done)break;
+     if(used+result.value.byteLength>meta.size)throw blocked('package');
+     touch();raw.set(result.value,used);used+=result.value.byteLength;draw(used);
+    }
+   }else{
+    const buffer=await r.arrayBuffer();used=buffer.byteLength;
+    if(used!==meta.size)throw blocked('package');
+    raw.set(new Uint8Array(buffer));draw(used);
    }
-   frame.addEventListener('load',()=>{
-    const d=frame.contentDocument;
-    const board=d?.getElementById('app'),waiting=d?.getElementById('loading');
-    if(!board||!waiting||stopped){halt('render');return}
-    const check=()=>{
-      if(stopped||!frame.isConnected){observer.disconnect();return}
-      if(waiting.hidden&&!board.inert){observer.disconnect();markReady();firstKeys();return}
-      if(waiting.textContent.includes('WebGL 2')){
-       observer.disconnect();const code=waiting.dataset.error;
-       halt(Object.prototype.hasOwnProperty.call(messages,code)?code:'render');return;
-      }
-      if(waiting.textContent)status.textContent=waiting.textContent;
-      watch();
-    };
-    const observer=new MutationObserver(check);
-    observer.observe(waiting,{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:true});
-    observer.observe(board,{attributes:true,attributeFilter:['inert']});
-    check();window.addEventListener('pageshow',firstKeys);
-   },{once:true});
-   window.addEventListener('message',e=>{
-    if(e.source!==frame.contentWindow||e.origin!==location.origin||e.data?.type!=='halo-crane-error')return;
-    const why=e.data.reason;
-    if(why==='lost'&&ready3d)halt(why);
-   });
-   const probe="<script>(()=>{const fail=reason=>parent.postMessage({type:'halo-crane-error',reason},new URL(document.baseURI).origin);addEventListener('webglcontextlost',e=>{if(e.target?.id==='field')fail('lost')},true)})();<\/script>";
-   // 서명 대신 고정한 파일 지문으로 판을 확인한 후 초기화 단계만 구분해요.
-   // 고급 설정을 기기가 거절한 경우 Three.js가 확보한 기본 컨텍스트로 한 번만 이어 가요.
-   const marked=text
-    .replace('Q=new Blob([g]).stream().pipeThrough(new DecompressionStream("gzip"))','Q=(window.preparing3d="unpack",new Blob([g]).stream().pipeThrough(new DecompressionStream("gzip")))')
-    .replace('s=await new wE().parseAsync(i,"")','s=(window.preparing3d="model",await new wE().parseAsync(i,""))')
-    .replace('e=new gE({canvas:B,antialias:!0,alpha:!0,powerPreference:"high-performance"})','e=(()=>{window.preparing3d="graphics";try{return new gE({canvas:B,antialias:!0,alpha:!0,powerPreference:"high-performance"})}catch(err){if(!/selected attributes/.test(err.message))throw err;return new gE({canvas:B,antialias:!1,alpha:!0,powerPreference:"default"})}})()')
-    .replace('e.outputColorSpace=uB,e.toneMapping=cs,e.toneMappingExposure=.97','window.preparing3d="render",e.outputColorSpace=uB,e.toneMapping=cs,e.toneMappingExposure=.97')
-    .replace('du().catch(t=>{console.error(t.message),','du().catch(t=>{zA("loading").dataset.error=window.preparing3d||"render",');
-   frame.srcdoc=marked.replace('</head>',probe+'</head>').replace('</style>',"@media(max-height:530px) and (orientation:landscape) and (pointer:coarse){\n #app[data-float=false] #pad{grid-template-rows:max(18px,calc(100% / 3.9)) minmax(0,1fr) max(20px,calc(100% / 3.9))}\n #app[data-float=false] #pad :is(#up,#down){height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}\n #app[data-float=false] #pad :is(#up,#down) svg{max-height:100%}\n}</style>");
-   document.body.append(frame);
-  }catch{halt(phase)}
+   if(used!==meta.size)throw blocked('package');
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),v=>v.toString(16).padStart(2,'0')).join('');
+   if(hash!==meta.hash)throw blocked('package');
+   if(cache&&!stored&&!skip)try{await cache.put(path,new Response(raw,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(meta.size)}}))}catch{}
+   if(cache&&skip)try{await cache.put(path,new Response(raw))}catch{}
+   return raw;
+  }catch(e){
+   if(abort.signal.aborted)throw blocked('timeout');
+   throw e;
+  }finally{clearTimeout(timer)}
  }
- startThree();
+ function readText(raw){return new TextDecoder('utf-8',{fatal:true}).decode(raw)}
+ async function unzip(bytes){
+  try{
+   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+   return await new Response(stream).text();
+  }catch{throw blocked('unpack')}
+ }
+ function mount(text){
+  if(stopped||switching||frame3d)return;
+  if(!text.startsWith('<!doctype html>'))throw blocked('package');
+  watch(35000);
+  const frame=frame3d=document.createElement('iframe');
+  frame.id='arcade3d';frame.title='내일은 출근! 3D';frame.allowFullscreen=true;
+  frame.style.visibility='hidden';
+  let started=false,atlas=null,attempts=0;
+  function firstKeys(){
+   if(!frame.isConnected||switching||!mode3d()||!ready3d)return;
+   const view=frame.contentDocument,board=view?.getElementById('app'),field=view?.getElementById('field');
+   if(!board||!field||view.querySelector('dialog[open]'))return;
+   const outer=document.activeElement,inner=view.activeElement;
+   if(outer!==document.body&&outer!==frame&&outer!==document.documentElement)return;
+   if(inner!==view.body&&inner!==view.documentElement&&inner!==field)return;
+   frame.focus({preventScroll:true});if(!board.inert)field.focus({preventScroll:true});
+  }
+  function reveal(ready){
+   if(stopped||switching)return;
+   markReady();if(ready)firstKeys();
+  }
+  function acceptTiles(){
+   if(!atlas)atlas=fetchGame(files.tiles,files.tiles.size,0,attempts++>0||bypass).then(b=>{
+    const pack=JSON.parse(readText(b));
+    if(pack.cols!==16||pack.tile!==160||pack.cast?.length!==10||!pack.image?.startsWith('data:image/webp;base64,'))throw blocked('package');
+    return pack;
+   }).catch(e=>{atlas=null;throw e});
+   return atlas;
+  }
+  const send=msg=>{if(frame.isConnected&&!switching&&!stopped)frame.contentWindow.postMessage(msg,location.origin)};
+  window.addEventListener('message',async e=>{
+   if(e.source!==frame.contentWindow||e.origin!==location.origin||!e.data||stopped||switching)return;
+   if(e.data.type==='halo-crane-ready'){reveal(true);return}
+   if(e.data.type==='halo-crane-error'){reveal(false);return}
+   if(e.data.type!=='halo-crane-compat'||started)return;
+   started=true;
+   if(!ready3d)status.textContent='호환 모드 그림을 불러오는 중…';
+   try{send({type:'halo-crane-compat-ready',payload:await acceptTiles()})}
+   catch(err){send({type:'halo-crane-compat-error',reason:safeReason(err)==='package'?'format':'network'})}
+   finally{started=false}
+  });
+  frame.addEventListener('load',()=>{
+   const doc=frame.contentDocument;
+   const board=doc?.getElementById('app'),waiting=doc?.getElementById('loading'),recovery=doc?.getElementById('recovery');
+   if(!board||!waiting||!recovery||stopped){halt('render');return}
+   const check=()=>{
+    if(stopped||!frame.isConnected){observer.disconnect();return}
+    if(!recovery.hidden){reveal(false);return}
+    if(waiting.hidden&&!board.inert){reveal(true);return}
+    if(!ready3d&&waiting.textContent){status.textContent=waiting.textContent;watch(35000)}
+   };
+   const observer=new MutationObserver(check);
+   observer.observe(waiting,{attributes:true,attributeFilter:['hidden'],childList:true,characterData:true,subtree:true});
+   observer.observe(recovery,{attributes:true,attributeFilter:['hidden']});
+   observer.observe(board,{attributes:true,attributeFilter:['inert']});
+   check();window.addEventListener('pageshow',firstKeys);
+  },{once:true});
+  frame.srcdoc=text.replace('</style>',template);
+  document.body.append(frame);
+ }
+ async function begin(){
+  if(!window.crypto?.subtle){halt('security');return}
+  if(typeof Promise==='undefined'||!window.fetch||!window.TextDecoder||!window.AbortController){halt('unsupported');return}
+  watch(33000);retry.hidden=true;
+  let lite=typeof WebGL2RenderingContext==='undefined'||typeof DecompressionStream!=='function'||!Blob.prototype.stream;
+  if(!lite){
+   const total=files.main.size+files.program.size;
+   status.textContent='치비 인형과 목소리를 불러오는 중…';
+   try{
+    let raw=await fetchGame(files.main,total,0,bypass);
+    let source=await unzip(raw);raw=null;
+    if(stopped||switching)return;
+    let program=await unzip(await fetchGame(files.program,total,files.main.size,bypass));
+    program=program.replace(/__H3_SLOT_([012])__/g,(_,i)=>source.slice(...slots[+i]));source=null;
+    if(/__H3_SLOT_/.test(program))throw blocked('package');
+    status.textContent='인형 50개를 준비하는 중…';
+    mount(program);return;
+   }catch(e){if(e?.reason!=='unpack')throw e;lite=true}
+  }
+  if(stopped||switching)return;
+  status.textContent='설치 없이 호환 모드로 준비하는 중…';
+  const raw=await fetchGame(files.lite,files.lite.size,0,bypass);
+  mount(readText(raw));
+ }
+ begin().catch(e=>halt(safeReason(e)));
 }else{retry.addEventListener('click',boot);boot()}
 
 })();
