@@ -160,7 +160,7 @@ dialog .act.primary{background:var(--butter)}dialog .portrait{width:175px;height
  dialog[data-page=album] .portrait{width:min(142px,24dvh);height:min(142px,24dvh)}
  dialog[data-page=album] .act{margin:4px 2px;padding:9px 11px;font-size:16px}
 }
-@media(max-height:510px) and (min-width:500px){
+@media(max-height:510px) and (min-width:355px){
  dialog[data-page=album]{width:min(585px,96vw);padding:10px 12px}
  dialog[data-page=album] #content{display:grid;grid-template-columns:minmax(130px,1.45fr) 1fr 1fr 1fr;align-items:center}
  dialog[data-page=album] #content h2{margin:0;grid-column:1}
@@ -170,6 +170,19 @@ dialog .act.primary{background:var(--butter)}dialog .portrait{width:175px;height
  dialog[data-page=album] .portrait{grid-column:1;grid-row:2/4;width:min(128px,35dvh);height:min(128px,35dvh);margin:auto}
  dialog[data-page=album] #content p:last-of-type{grid-column:2/5;grid-row:3;font-size:14px}
  dialog[data-page=album] #content button.act:first-of-type{grid-column:2}
+}
+
+@media(max-height:510px) and (max-width:499px) and (min-width:355px){
+ dialog[data-page=album]{padding:8px}
+ dialog[data-page=album] #content{grid-template-columns:minmax(78px,1.1fr) 1fr 1fr 1fr}
+ dialog[data-page=album] #content h2{font-size:20px}
+ dialog[data-page=album] #content p{font-size:12px}
+ dialog[data-page=album] #content p:first-of-type{padding-right:26px}
+ dialog[data-page=album] .portrait{width:88px;height:88px}
+ dialog[data-page=album] #roster{gap:3px}
+ dialog[data-page=album] #roster button span{font-size:10px}
+ dialog[data-page=album] #roster img{width:min(40px,12dvh)}
+ dialog[data-page=album] .act{padding:10px 3px;font-size:14px}
 }
 
 body.loading>main,body.loading>dialog{display:none!important}
@@ -184,6 +197,7 @@ body.loading>main,body.loading>dialog{display:none!important}
 #boot footer{display:flex;justify-content:space-between;margin-top:8px;font:600 14px system-ui;font-variant-numeric:tabular-nums}
 #boot button{display:block;margin:18px auto 0;background:#0e487a;color:white;border-radius:10px;padding:13px 22px;font-weight:bold}
 #boot button[hidden]{display:none}
+@media(max-height:340px){#boot section{padding:12px 18px}#boot img{display:none}#boot h1{font-size:23px}#boot p{margin-bottom:10px}#boot button{margin-top:10px;padding:10px}}
 </style>
 </head>
 <body class="loading"><div id="boot" role="status"><header><span>천지합동청</span><span>H.A.L.O</span></header><section><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjYgNiA4OCA4OCI+PGcgaWQ9Im1pbmkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYuOTU0ODg1MjM1NzMyMDE0IDYuNjI0MzE3NjE3ODY2MDA1KSBzY2FsZSgwLjQxNjg3MzQ0OTEzMTUxMzY0KSI+PHBhdGggZmlsbD0iIzJjODNhZCIgZD0iTTk3LjcgNTcuOEM4NCA1Ni44IDc3LjcgNTIuMSA3Ny43IDQ1LjQgQzc3LjcgMzguMyA5MC4xIDM1LjQgODguNiAyMC40UTk0LjQgMjMuOCA5NCAzMC42IEMxMDUuOCAyNS40IDkzLjMgMTMgMTA5LjUgMy4zQzEwNi4zIDE1LjcgMTE5LjkgMTkuNCAxMTUuOSAzMCBRMTI0LjIgMjggMTIyIDE3UTEyOCAyMS4xIDEyOSAzMC4yQzEzMC4xIDM3LjEgMTM5IDM3LjkgMTM5IDQ1LjUgQzEzOSA1Mi4yIDEzMC4xIDU2LjUgMTE4LjIgNTcuN0wxMTUuMSA1MCBDMTM2LjIgNDggMTMyLjcgNDAuOCAxMDguMyA0MC44QzgzLjkgNDAuOCA4MC43IDQ4IDEwMSA1MFoiLz48cGF0aCBmaWxsPSIjMmM4M2FkIiBkPSJNMTA0LjYgNTAuMkMxMDYgNjIuOSA5OC4xIDY4IDEwMi42IDc1LjEgQzEwNi4xIDgwLjcgOTYgODUuNSAxMDIuNSA5My41UTEwNy41IDEwMC41IDEwMC40IDEwOC43IFExMDUuNCAxMTcgMTA0LjkgMTI1LjVMOTQuNSAxMTUuOCBDODYuMiAxMjIuOCAxMDkuNyAxMzEuNiAxMDQuMSAxNTQuNSBDOTguNiAxMzEuNSA3NS40IDEyOS44IDg3LjQgMTA2LjlMNzggMTE4TDc0LjUgMTEyLjYgTDY4LjcgMTI5LjFMNjQgMTE5LjdRNjIgMTM1LjUgODAgMTUxLjFMNzAgMTQ5LjMgQzg2LjIgMTY4LjQgOTkgMTkxIDg5LjggMjA0LjhRODcuNCAxODYuNSA2OS4zIDE2OSBRNzcgMTg3LjcgNjkuMyAxOThRNjYgMTgxIDUxLjcgMTYzLjhRNTYuNiAxNzkuNiA1MS45IDE4OC4xIFE0NS43IDE3Mi44IDMyLjcgMTU0LjhRMzQuMyAxNjUuNyAzMC4zIDE3MC44TDIwLjggMTM1LjIgUTE4LjQgMTQ0LjggMTIuNCAxNDdDMTQgMTMzLjcgOC4xIDExNS41IDE0LjEgOTYuN0wzIDEwMy43IEM4LjIgOTEuMyA5IDc5LjYgMTguOSA2My41UTEwLjYgNjUuNyA1LjEgNjMuMiBDMTQuNCA1OS41IDE5LjYgNDkgMzEuNyA0MS44UTI0IDQwLjggMjAuNiAzNi4xIEMzNC45IDM3IDUwLjUgMTMuMSA2OC44IDEyLjYgQzc5LjYgMTIuNCA4Mi41IDE3LjUgNzYuOSAyNi4zIEM2My4xIDQ4LjYgNjUuNCA2OS4yIDg3IDc5LjlRODQuNSA2OC4yIDkyLjggNjMuMiBROTEuMSA3MC42IDk0LjIgNzUuNlE5NS4xIDY1LjkgMTA0LjYgNTAuMloiLz48cGF0aCBmaWxsPSIjYjMyZjJjIiBkPSJNMTEyIDUwLjJDMTEwLjggNjQuNiAxMTcuOSA2OCAxMTMuNSA3NS4yIEMxMDkuOSA4MS41IDEyMC43IDg2LjQgMTE0LjIgOTRRMTA5LjIgMTAxLjUgMTE2LjUgMTA5LjYgUTExMC43IDExOS41IDExMi4zIDEyNS41TDEyMy40IDExNS44IEMxMzEuMyAxMjQuNiAxMDYuOCAxMzAuNiAxMTIuNyAxNTQuNSBDMTE4LjEgMTM5IDEyNC44IDEzNyAxMzEuNyAxMjYuOSBDMTM3LjIgMTE4LjYgMTI3LjggMTE3LjIgMTMxLjMgMTA5LjcgQzEzNiA5OS44IDE1NS4yIDEwMy43IDE0Ni4xIDEyOS44IEMxNTggMTE0LjEgMTY2IDExOS44IDE2MC4xIDEzNy45IEMxNTIuOCAxNjAuMyAxMzcuMiAxODkuMSAxMTYgMjAyLjUgQzE0NS43IDE5OC45IDE2NC43IDE1OC4zIDE3Ni43IDE1My42IFExODEuNSAxNTMuMiAxNzIuMiAxNzQuM0MxOTEuMSAxNjIuNCAxODYuOCAxMzMuMyAxOTUuNSAxMTkuNCBRMTk4LjEgMTE5LjQgMTk5IDEzNi43QzIwOCAxMTUuNSAyMDEuOSA5MC4yIDE5NS4xIDY1LjUgUTE4NiAzNS40IDE1NyAyMC40UTE0MSA4LjcgMTI3LjcgMTMuN1ExNDcuNSAyMi40IDE0NC40IDI5LjMgQzE1Ni45IDQ5LjggMTQ0LjcgNzQuOSAxMjkuMiA4MC4yUTEzMi42IDY5LjIgMTIzLjkgNjMuMiBRMTI1LjcgNzAuOCAxMjIuMyA3NS42UTEyMS45IDY2LjkgMTEyIDUwLjJaIi8+PC9nPjwvc3ZnPg=="><h1>오늘은 칼퇴!</h1><p id="load-stage">치비와 목소리를 불러오는 중…</p><progress aria-label="내려받기" id="load-progress" value="0" max="30430375"></progress><footer><span id="load-label">0 / 30.4 MB</span><span id="percent">0%</span></footer><button id="retry" hidden>다시 받기</button></section></div>
