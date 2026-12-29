@@ -293,6 +293,19 @@ dialog .act.primary{background:var(--butter)}dialog .portrait{width:175px;height
  #orders small{display:none}
 }
 
+@media(max-width:420px),(max-height:720px){
+ #orders button{font-size:14px;gap:3px;padding-inline:2px}
+ #orders img{width:27px;height:30px}
+ #orders small{font-size:10px}
+}
+@media(max-height:590px) and (min-aspect-ratio:13/10){
+ #orders button{font-size:12px;flex-direction:column;height:43px;padding:0;gap:0}
+ #orders img{width:24px;height:24px}
+}
+@media(max-height:340px) and (orientation:landscape){
+ #orders button{font-size:10px}
+}
+
 body.loading>main,body.loading>dialog{display:none!important}
 #boot{width:min(calc(100vw - 34px),434px);overflow:hidden;background:#fffefa;color:#17283f;border:2px solid #17283f;border-radius:18px;box-shadow:0 6px #17283f,0 20px 30px #1630531a;text-align:center;font-family:system-ui,sans-serif}
 #boot header{margin:0;padding:12px 15px;background:linear-gradient(100deg,#b3302e,#0e487a);color:white;font-size:14px;display:flex;justify-content:space-between;font-weight:750;align-items:center}
@@ -335,7 +348,7 @@ body.loading>main,body.loading>dialog{display:none!important}
   </aside>
   <section class="center">
     <div id="orders" role="group" aria-label="나이 순서 선택">
-      <button type="button" data-order="normal" aria-pressed="true" title="나이순 · 어린 직원부터"><img alt=""><span>자드부터</span><small>나이순</small></button>
+      <button type="button" data-order="normal" aria-pressed="true" title="나이순 · 어린 직원부터"><img alt=""><span>자드키엘부터</span><small>나이순</small></button>
       <button type="button" data-order="reverse" aria-pressed="false" title="나이 역순 · 나이 많은 직원부터"><img alt=""><span>미카엘부터</span><small>역순</small></button>
     </div>
     <div id="tools"><div class="nametag"><i></i><span id="current">자드키엘</span><b id="combo"></b></div>
@@ -1096,13 +1109,62 @@ async function startMusic(){
 }
 // 한 번 허락한 재생 요소 하나를 같은 탭에서 계속 써요.
 let speaker=null,voiceTurn=0;
+let fallPlayer=null,fallTurn=0,fadeFrame=0,fallCaptionUntil=0;
+function quietFall(){
+ fallTurn++;cancelAnimationFrame(fadeFrame);fadeFrame=0;fallCaptionUntil=0;
+ if(fallPlayer){fallPlayer.onended=fallPlayer.onerror=fallPlayer.onpause=fallPlayer.onplaying=null;fallPlayer.pause()}
+}
+function updateMix(){
+ const talking=!!(voice&&!voice.paused&&!voice.ended);
+ const falling=!!(fallPlayer&&!fallPlayer.paused&&!fallPlayer.ended);
+ if(fallPlayer&&!fadeFrame)fallPlayer.volume=volume*(talking ? .36 : 1);
+ const low=talking||falling;
+ if(duck!==low){duck=low;refreshMusic()}
+}
+// 낙하 기합은 방금 읽은 자막의 대기 시간과 분리해요.
+// 긴 대사에는 작은 소리로 얹고, 다음 기합이 오면 앞 기합만 살짝 줄여요.
+function callFall(i){
+ const who=lineup[i],arr=window.CHI_VOICES?.[who.id]?.fall;
+ if(!arr?.length)return;
+ const clip=drawBag('v'+who.id+'fall',arr);
+ const talking=voice&&!voice.paused&&!voice.ended;
+ if(!talking&&performance.now()>=until){
+  const ms=Math.max(1300,clip.d*1000+140);
+  clearTimeout(vTimer);fallCaptionUntil=performance.now()+ms;
+  const b=document.createElement('b');b.textContent=who.name;
+  speakEl.replaceChildren(b,clip.text);speakEl.hidden=false;
+  vTimer=setTimeout(()=>{speakEl.hidden=true},ms);
+ }
+ if(!sound||!volume||!clip.url||!allowed||leaving||stale||modal.open||document.hidden)return;
+ const player=fallPlayer??=new Audio(),turn=++fallTurn,startedAt=performance.now();
+ player.setAttribute('playsinline','');
+ cancelAnimationFrame(fadeFrame);fadeFrame=0;
+ const sync=()=>{if(turn===fallTurn)updateMix()};
+ const start=()=>{
+  if(turn!==fallTurn)return;
+  player.pause();fadeFrame=0;
+  if(!sound||!volume||!allowed||leaving||stale||modal.open||document.hidden||over||performance.now()-startedAt>180){sync();return}
+  player.src=clip.url;player.volume=volume*(voice&&!voice.paused ? .36 : 1);
+  player.onplaying=player.onpause=player.onended=player.onerror=sync;
+  player.play().catch(sync);
+ };
+ if(player.paused||player.ended){start();return}
+ const from=player.volume;
+ const fade=()=>{
+  if(turn!==fallTurn)return;
+  const t=Math.min(1,(performance.now()-startedAt)/40);
+  player.volume=from*(1-t);
+  if(t<1)fadeFrame=requestAnimationFrame(fade);else start();
+ };
+ fadeFrame=requestAnimationFrame(fade);
+}
 function playVoice(clip){
  if(leaving||!clip?.url||!volume||!sound)return;
  const a=voice=speaker??=new Audio(),turn=++voiceTurn;
  a.setAttribute('playsinline','');a.src=clip.url;a.volume=volume;
- const set=active=>{if(voice===a&&turn===voiceTurn){duck=active;refreshMusic()}};
- a.onplaying=()=>set(true);a.onpause=a.onended=a.onerror=()=>set(false);
- a.play().catch(()=>set(false));
+ const sync=()=>{if(voice===a&&turn===voiceTurn)updateMix()};
+ a.onplaying=a.onpause=a.onended=a.onerror=sync;
+ a.play().catch(sync);
 }
 $('music').onclick=()=>{
  music=!music;if(music&&!musicLevel)musicLevel=.4;
@@ -1111,19 +1173,23 @@ $('music').onclick=()=>{
 $('musicBtn').onclick=()=>$('music').click();
 $('bgLevel').oninput=e=>{musicLevel=+e.target.value/100;music=musicLevel>0;refreshMusic();if(music&&!radio)startMusic();save('music')};
 refreshMusic();
-function silence(){clearTimeout(vTimer);if(voice)voice.pause();voice=null;if(duck){duck=false;refreshMusic()}voiceRank=-1;until=0;speakEl.hidden=true}
+function silence(keepFall=false){
+ clearTimeout(vTimer);if(!keepFall)quietFall();
+ if(voice)voice.pause();voice=null;updateMix();voiceRank=-1;until=0;speakEl.hidden=true;
+}
 function speak(i,event,rank=1,force=false){
  const char=lineup[i],arr=window.CHI_VOICES?.[char.id]?.[event];
  if(!arr?.length)return;
  // 자리에 앉은 큰 치비의 말은 작은 치비의 합체나 착지로 끊지 않아요.
  if(i>=5)rank=Math.max(5,rank);
+ if(!force&&rank<=1&&performance.now()<fallCaptionUntil)return;
  if(!force&&performance.now()<until&&rank<=voiceRank){if(i>=5&&event==='merge')queued=i;return}
  if(!force&&i<5&&rank<5&&world.balls.some(b=>b.level>=5)&&now>talkAt-.3)return;
  heard=i;lastLine[i]=now;
  if(i>=5){talkAt=now+3.6;for(const b of world.balls)if(b.level===i)b.said=now}
 
  const clip=force?arr[0]:drawBag('v'+char.id+event,arr);
- silence();voiceRank=rank;until=performance.now()+Math.max(1300,clip.d*1000+150);
+ silence(!force&&event!=='finish');voiceRank=rank;until=performance.now()+Math.max(1300,clip.d*1000+150);
  if(sound&&(allowed||force)){playVoice(clip)}
  speakEl.replaceChildren();const b=document.createElement('b');b.textContent=char.name;speakEl.append(b,clip.text);speakEl.hidden=false;
  vTimer=setTimeout(()=>{speakEl.hidden=true;voiceRank=-1},Math.max(1350,clip.d*1000+150));
@@ -1258,7 +1324,7 @@ function syncPrefs(data){
   if(Number.isFinite(data.musicLevel))musicLevel=clamp(data.musicLevel,0,1);
   if(typeof data.free==='boolean')free=data.free;
   if(!free)for(const b of world.balls)world.walk(b,0);
-  if(voice){if(!sound||!volume)silence();else voice.volume=volume}
+  if(!sound||!volume)silence();else{if(voice)voice.volume=volume;updateMix()}
   update();refreshMusic();
  }
 }
@@ -1309,7 +1375,7 @@ function restore(s){
 function drop(){
  if(!started||delay>0||over||modal.open||refreshRound())return;
  ownsRound=true;undo=snapshot();const b=world.drop(active,x,0);ready(b);b.drawn=holding.drawn;b.pic=holding.fall;b.land=holding.land;b.picUntil=now+1;hasPlayed=true;
- if(now>quietUntil)speak(active,'fall',1);
+ callFall(active);
  delay=.48;active=next;next=choose();x=clamp(x,R[active],W-R[active]);prepare();save();
 }
 function roam(){
@@ -1369,7 +1435,7 @@ document.addEventListener('keydown',e=>{
 });
 $('will').onclick=()=>{free=!free;if(!free)for(const b of world.balls)world.walk(b,0);walkAt=now+1.3;setStatus(free?'치비들이 직접 걸어 다녀':'치비들이 얌전히 기다려');update();save('free')};
 $('radioBtn').onclick=()=>$('sound').click();
-$('volume').oninput=e=>{volume=+e.target.value/100;sound=volume>0;if(!sound)silence();else if(voice)voice.volume=volume;update();save('sound')};
+$('volume').oninput=e=>{volume=+e.target.value/100;sound=volume>0;if(!sound)silence();else{if(voice)voice.volume=volume;updateMix()}update();save('sound')};
 $('sound').onclick=()=>{sound=!sound;if(sound&&volume===0)volume=.65;silence();if(sound)speak(active,'hold',3,true);update();save('sound')};
 function rollback(){if(won||!undo||refreshRound())return;silence();if(!restore(undo))return;ownsRound=true;undo=null;hudText();setStatus('한 수 되돌렸어');save()}
 $('undo').onclick=rollback;
@@ -1483,7 +1549,7 @@ function animate(time){
   if(!won&&danger>=2.75){ownsRound=true;over=true;won=false;if(performance.now()>=until)speak(active,'bump',6)}
   if(hasPlayed&&(motionChanged||now>saveTick)){motionChanged=false;saveTick=now+2;save()}
   if(over){
-   refreshMusic();save();resultState(false);
+   quietFall();updateMix();refreshMusic();save();resultState(false);
    resultTimer=setTimeout(()=>{if(over){if(modal.open)resultState(true);else end()}},won?1500:260);
   }
  }
@@ -1493,7 +1559,7 @@ function animate(time){
  tick=requestAnimationFrame(animate);
 }
 function menu(title,text,acts,art){
- pointer=null;delete modal.dataset.page;body.replaceChildren();
+ quietFall();updateMix();pointer=null;delete modal.dataset.page;body.replaceChildren();
  if(art!==undefined)portrait(won&&over?9:over?0:active,art,body);
  const h=document.createElement('h2');h.textContent=title;body.append(h);
  const p=document.createElement('p');p.innerHTML=text;body.append(p);
