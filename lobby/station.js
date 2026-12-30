@@ -47,15 +47,15 @@ function clock(){
   $('date').textContent=[...(phone()?[]:[d.getFullYear()]),pad(d.getMonth()+1),pad(d.getDate())].join('.')
   document.querySelector('time').textContent=pad(d.getHours())+':'+pad(d.getMinutes())
 }
-function save(addTheme,chosenFields){
+function save(addTheme,chosenFields,notify=report){
   let current
   try{current=previous()}catch{
-    report('저장한 내용을 읽지 못해. 기존 기록을 지키려고 이 창에만 적용했어.')
+    notify(addTheme?'기존 목록을 읽지 못해 테마를 저장하지 않았어.':'저장한 내용을 읽지 못해. 기존 기록을 지키려고 이 창에만 적용했어.')
     return false
   }
   const cards=current.themes.slice()
   if(addTheme){
-    if(cards.length>=12){report('테마가 12개 있어. 더 저장하려면 이전 테마를 정리해 줘.');return false}
+    if(cards.length>=12){notify('테마가 12개 있어. 더 저장하려면 이전 테마를 정리해 줘.');return false}
     cards.push(addTheme)
   }
   const copy={...current.state}
@@ -70,7 +70,7 @@ function save(addTheme,chosenFields){
       refreshThemes()
     }
     return true
-  }catch{report('브라우저에 저장할 수 없어. 이 창에서만 유지할게.');return false}
+  }catch{notify(addTheme?'테마를 저장하지 못했어. 브라우저의 저장 공간을 확인해 줘.':'브라우저에 저장할 수 없어. 이 창에서만 유지할게.');return false}
 }
 function load(){
   try{
@@ -201,7 +201,28 @@ function change(patch,whole=false){
   sync(key)
   return save(undefined,chosenFields)
 }
+// 단추가 바뀌어도 방금 누른 자리의 연타는 다음 동작에 넘기지 않아.
+function guardRepeat(host,keys=false){
+  let area,until=0,byKey=false
+  host.addEventListener('click',e=>{
+    if(!area||!e.detail||e.timeStamp>=until)return
+    if(e.clientX<area.left||e.clientX>area.right||e.clientY<area.top||e.clientY>area.bottom)return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+  },true)
+  if(keys)host.addEventListener('keydown',e=>{
+    if(!byKey||!['Enter',' '].includes(e.key))return
+    if(e.repeat||e.timeStamp<until)e.preventDefault()
+    else byKey=false
+  })
+  return e=>{
+    area=e.detail?rect(e.currentTarget):null
+    byKey=!e.detail
+    until=e.timeStamp+300
+  }
+}
 function controls(){
+  const removed=guardRepeat(side.querySelector('.options'))
   let closeRemoval
   function settings(open){
     if(open){
@@ -320,8 +341,15 @@ function controls(){
     $('empty').hidden=!q||!!item
     if(q&&!item)$('empty').scrollIntoView({block:'nearest'})
   }
+  const issue=document.createElement('p')
+  issue.className='sub'
+  issue.setAttribute('role','alert')
+  $('title').closest('label').after(issue)
+  let keepName=false
   $('saveLook').onclick=()=>{
-    $('title').value='로비 '+(themes.length+1)
+    if(!keepName)$('title').value='로비 '+(themes.length+1)
+    keepName=false
+    issue.hidden=true
     $('album').returnValue='cancel'
     $('album').showModal()
     $('title').select()
@@ -361,12 +389,13 @@ function controls(){
           if(restore)more.focus()
         }
         cancel.onclick=()=>closeRemoval(true)
-        drop.onclick=()=>{
+        drop.onclick=e=>{
           try{
             const now=previous(), stamp=JSON.stringify(theme),at=now.themes.findIndex(item=>JSON.stringify(item)===stamp)
             if(at<0){report('다른 창에서 바뀌었어. 다시 확인해 줘.');return}
             now.themes.splice(at,1)
             localStorage.setItem(model,JSON.stringify(now))
+            removed(e)
             themes=now.themes
             renderThemes()
             $('saveLook').focus()
@@ -385,9 +414,14 @@ function controls(){
     e.preventDefault()
     if(!$('album').open||e.isComposing)return
     const name=$('title').value.trim()||'로비 '+(themes.length+1)
-    const kept=save({name,state:structuredClone(state)})
-    $('album').close(kept?'save':'cancel')
-    if(kept)$('themes').scrollIntoView({block:'end'})
+    const kept=save({name,state:structuredClone(state)},undefined,text=>{
+      issue.textContent=text
+      issue.hidden=false
+    })
+    keepName=!kept
+    if(!kept){$('title').focus();return}
+    $('album').close('save')
+    $('themes').scrollIntoView({block:'end'})
   }
   refreshThemes=renderThemes
   window.addEventListener('storage',e=>{
@@ -437,11 +471,19 @@ function awaitVoices(request){
     }
     if(focused&&document.activeElement===document.body)(button.isConnected?button:$('speak')).focus()
   }
-  retry.onclick=next.onclick=e=>{if(!retry.disabled)receive(readVoices(),e.currentTarget)}
+  for(const action of [retry,next]){
+    const received=guardRepeat(action,true)
+    action.onclick=e=>{
+      if(retry.disabled)return
+      received(e)
+      receive(readVoices(),action)
+    }
+  }
   receive(request)
 }
 async function pictures(){
   const box=$('alert')
+  const received=guardRepeat(box,true)
   office.inert=true
   for(;;){
     box.textContent='로비를 열고 있어.'
@@ -453,7 +495,7 @@ async function pictures(){
         button.className='outlined'
         button.textContent='치비 그림 다시 받기'
         button.style.cssText='pointer-events:auto;min-height:44px'
-        button.onclick=()=>{button.disabled=true;resolve()}
+        button.onclick=e=>{received(e);button.disabled=true;resolve()}
         box.replaceChildren(button)
         box.hidden=false
         button.focus({preventScroll:true})
