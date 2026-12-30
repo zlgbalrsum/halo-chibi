@@ -1,3 +1,4 @@
+import {createTeam} from './team.js'
 import {createSprites} from './sprite.js'
 import {createPlay} from './play.js'
 import {attachReel} from './reel.js'
@@ -11,15 +12,23 @@ import {openAir} from './air.js'
 const $=id=>document.getElementById(id), rect=e=>e.getBoundingClientRect()
 const office=$('office'),stage=$('stage'),side=$('side'),radio=$('receiver')
 const roles=['천국 대표','감사국 국장','경비부 부장','전산정보부 부장','홍보전략부','마왕','비서실장','심사부장','기술정비부 부장','시민상담부']
-const lineup=['elder','audit','chief','minister','secretary']
-const first={...lookDefaults,guide:'turns',plain:false,press:'same',cast:lineup,
-  show:true,roam:true,banter:true,often:'mid',size:2,at:{tip:true,listen:true,empty:true,answer:true},
+const first={...lookDefaults,guide:'turns',plain:false,press:'same',cast:[],
+  show:true,roam:true,banter:true,often:'mid',size:1,at:{tip:true,listen:true,empty:true,answer:true},
   voice:true,song:true,listen:true,musicVolume:50,speechVolume:50,night:false}
 const model='halo-lobby-v1'
 const back=[]
-let rotation=0, chosen=''
-const guides=['chief','minister','elder','desk','guard','secretary','feed','review','audit','tech']
+let team, chosen=''
+let lastControl=null
+document.addEventListener('focusin',e=>{lastControl=e.target===document.body?lastControl:e.target})
 let themes=[],historyKey='',lastChange=0
+let persisted,refreshThemes=()=>{}
+function previous(){
+  const raw=localStorage.getItem(model)
+  if(raw===null)return {state:{},themes:[]}
+  const value=JSON.parse(raw)
+  if(!value||typeof value.state!=='object'||!value.state||Array.isArray(value.state)||value.themes!=null&&!Array.isArray(value.themes))throw new Error()
+  return {state:value.state,themes:value.themes||[]}
+}
 let sprites,actors,play,air,tailor,faces,stock,receiver,live=[],alertClock,leader='chief',scene=''
 const state=structuredClone(first)
 const modal=()=>!!document.querySelector('dialog[open]')||!side.hidden
@@ -38,15 +47,34 @@ function clock(){
   $('date').textContent=[...(phone()?[]:[d.getFullYear()]),pad(d.getMonth()+1),pad(d.getDate())].join('.')
   document.querySelector('time').textContent=pad(d.getHours())+':'+pad(d.getMinutes())
 }
-function save(){
-  try{localStorage.setItem(model,JSON.stringify({state,themes,chosen}))}
-  catch{report('브라우저 저장 공간이 부족해. 이 창에서만 유지할게.')}
+function save(addTheme){
+  let current
+  try{current=previous()}catch{
+    report('저장한 내용을 읽지 못해. 기존 기록을 지키려고 이 창에만 적용했어.')
+    return false
+  }
+  const cards=current.themes.slice()
+  if(addTheme){
+    if(cards.length>=12){report('테마가 12개 있어. 더 저장하려면 이전 테마를 정리해 줘.');return false}
+    cards.push(addTheme)
+  }
+  const copy={...current.state}
+  for(const [key,val] of Object.entries(state)){
+    if(!persisted||JSON.stringify(persisted[key])!==JSON.stringify(val))copy[key]=val
+  }
+  try{
+    localStorage.setItem(model,JSON.stringify({state:copy,themes:cards}))
+    persisted=structuredClone(state)
+    if(JSON.stringify(themes)!==JSON.stringify(cards)){
+      themes=cards
+      refreshThemes()
+    }
+    return true
+  }catch{report('브라우저에 저장할 수 없어. 이 창에서만 유지할게.');return false}
 }
 function load(){
   try{
-    const data=JSON.parse(localStorage.getItem(model)||'null')
-    if(!data?.state)return
-    if(actors.has(data.chosen))chosen=data.chosen
+    const data=previous()
     for(const [key,d] of Object.entries(first)){
       const v=data.state[key]
       if(key==='cast'){
@@ -56,22 +84,29 @@ function load(){
         for(const k of Object.keys(d))if(typeof v[k]===typeof d[k])state[key][k]=v[k]
       }else if(typeof d===typeof v)state[key]=v
     }
-    if(Array.isArray(data.themes))themes=data.themes.filter(x=>x?.state&&typeof x.name==='string').slice(-12)
+    themes=data.themes.filter(x=>x?.state&&typeof x.name==='string').slice(-12)
+    persisted=structuredClone(state)
   }catch{report('저장한 모양을 못 읽어서 처음 값으로 열었어.')}
 }
-function draw(c,id,mouth=0){
+function draw(c,id,mouth=0,speaking=false){
   if(!actors.has(id))return
   const ctx=c.getContext('2d')
   ctx.clearRect(0,0,c.width,c.height)
-  sprites.draw(ctx,{id,x:c.width/2,y:c.height*.96,size:c.height*.84,pose:'announce',frame:0,time:performance.now(),mouth,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches})
+  sprites.draw(ctx,{id,x:c.width/2,y:c.height*.96,size:c.height*.84,pose:'announce',frame:0,time:performance.now(),mouth,speaking,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches})
 }
-function representative(){
-  leader=actors.has(state.guide)?state.guide:state.guide==='turns'?guides[rotation%10]:'chief'
-}
+function representative(){leader=team.guide(state)}
 function layout(){
   if(!play)return
   const box=rect(stage),width=box.width,height=box.height,mobile=phone()
+  const wasRadio=radio.contains(lastControl)
+  if(!mobile){
+    radio.classList.remove('open')
+    $('pocket').setAttribute('aria-expanded','false')
+    if(lastControl===$('pocket'))$('song').focus({preventScroll:true})
+  }
   office.inert=narrow()&&!side.hidden
+  if(office.inert&&office.contains(lastControl))$('closeSide').focus({preventScroll:true})
+  else if(mobile&&wasRadio&&!radio.classList.contains('open'))$('pocket').focus({preventScroll:true})
   const foot=rect($('floor')).top-box.top
   const steps=mobile?[...document.querySelectorAll('nav button')].map(b=>{
     const s=rect(b)
@@ -79,18 +114,15 @@ function layout(){
   }):[]
   const a=rect(radio),b=rect($('badge'))
   const reserved=mobile?0:Math.max(0,box.right-a.left)
-  const cap=Math.max(44,Math.min(.28*width,.125*height,97))
-  const size=Math.max(44,([Math.min(57,Math.max(44,cap-20)),Math.min(77,Math.max(44,cap-10)),cap][state.size]||cap)*.86)
+  const floorWidth=mobile?width-24:width-reserved-14+Math.min(17,.18*height*.125)
+  const {size,ids:next}=team.select(state,{width:innerWidth,height:innerHeight,mobile,floorWidth,chosen})
+  chosen=''
   const l=!mobile&&a.y-b.bottom>size+10
   const shelf=mobile?null:{x:a.x-box.x,y:a.y-box.y,width:a.width,height:a.height,blocked:!l}
-  const max=Math.max(1,Math.min(mobile?4:6,Math.floor((width-reserved-12)/(size*1.36))))
-  const pool=state.cast.length?state.cast:state.guide==='none'?[]:[leader]
-  const next=state.show&&state.roam?pool.slice(0,max):[]
-  if(next.length&&chosen&&pool.includes(chosen)&&!next.includes(chosen))next[next.length-1]=chosen
   const change=next.join()!==live.join()
   if(change){
     live=next
-    if(play&&live.length===0)air?.stop()
+    air?.roster?.(live)
   }
   const signature=JSON.stringify([width,height,foot,size,steps,shelf,live,devicePixelRatio])
   if(scene!==signature){
@@ -122,40 +154,41 @@ function sync(){
   sprites.setLook(state)
   representative()
   layout()
-  const who=live[0]||leader
-  $('sample').textContent=actors.get(who).name+' · 들어 보기'
+  const who=live[0]||leader||'chief'
+  $('sampleName').textContent=actors.get(who).name+' · 들어 보기'
+  faces.preview(who)
   $('sample').disabled=!state.voice||!state.speechVolume
   $('pair').disabled=!live.length
+  $('pair').textContent=live.length>1?'치비 대화 듣기':'치비에게 말 걸기'
   faces.update({...state,talker:leader})
   stock?.update(state)
-  tailor.update(state)
+  tailor.update({...state,talker:leader})
   air.update()
 }
 function change(patch){
   const key=Object.keys(patch).join()
   if(Object.entries(patch).every(([k,v])=>JSON.stringify(v)===JSON.stringify(state[k])))return
-  if(historyKey!==key||Date.now()-lastChange>450||Object.keys(patch).length>1||typeof Object.values(patch)[0]==='boolean'){
-    back.push(structuredClone(state))
+  const steady=['speechVolume','musicVolume','power','speed','shadow','ink','cells'].includes(key)
+  if(!steady||historyKey!==key||Date.now()-lastChange>450){
+    back.push({state:structuredClone(state),last:live.at(-1)})
     if(back.length>30)back.shift()
   }
   historyKey=key
   lastChange=Date.now()
-  if(patch.cast)chosen=patch.cast.find(id=>!state.cast.includes(id))||''
+  if(patch.cast)chosen=patch.cast.find(id=>!state.cast.includes(id))||patch.cast.at(-1)||''
   Object.assign(state,patch)
   sync()
-  save()
+  return save()
 }
 function controls(){
   function settings(open){
     if(open){
-      if(state.guide==='turns'){
-        rotation=(rotation+1)%guides.length
-        representative();faces.update({...state,talker:leader})
-      }
       radio.classList.remove('open')
       $('pocket').setAttribute('aria-expanded','false')
     }
     side.hidden=!open
+    if(open)air.hush?.()
+    else if(air.previewing?.())air.stop()
     $('settings').setAttribute('aria-expanded',open)
     layout()
     if(open)$('closeSide').focus({preventScroll:true})
@@ -164,10 +197,12 @@ function controls(){
   function pocket(open){
     radio.classList.toggle('open',open)
     $('pocket').setAttribute('aria-expanded',open)
+    if(open&&document.activeElement===$('pocket')&&$('pocket').matches(':focus-visible'))$('song').focus({preventScroll:true})
   }
   $('settings').onclick=()=>{if(state.parts.boing&&state.move!=='off')play.bounce(3);settings(side.hidden)}
   $('closeSide').onclick=()=>settings(false)
   $('pocket').onclick=()=>pocket(!radio.classList.contains('open'))
+  $('pocket').onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();pocket(true);$('song').focus({preventScroll:true})}}
   $('night').onclick=()=>change({night:!state.night})
   document.addEventListener('pointerdown',e=>{
     if(modal()&&document.querySelector('dialog[open]'))return
@@ -176,7 +211,11 @@ function controls(){
   },true)
   window.addEventListener('keydown',e=>{
     if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return
-    if(!side.hidden)settings(false)
+    if(!side.hidden&&document.activeElement===$('find')&&$('find').value){
+      e.preventDefault()
+      $('find').value=''
+      $('find').dispatchEvent(new Event('input'))
+    }else if(!side.hidden)settings(false)
     else if(radio.classList.contains('open')){pocket(false);$('pocket').focus()}
     else air.stop()
   })
@@ -186,6 +225,38 @@ function controls(){
     if(key==='song'&&!state.song&&state.musicVolume===0)report('배경 음악 막대를 오른쪽으로 밀어 줘.')
     change({[key]:!state[key]})
   }
+  const knob=$('voices')
+  let thumb
+  function volumeAt(x){
+    const bounds=rect(knob)
+    return Math.round(100*bound((x-bounds.left-7)/(bounds.width-14),0,1))
+  }
+  function drawVolume(n){knob.value=n;$('current').textContent=n+'%'}
+  function release(cancel){
+    if(!thumb)return
+    const before=thumb
+    thumb=undefined
+    if(knob.hasPointerCapture(before.id))knob.releasePointerCapture(before.id)
+    if(cancel)drawVolume(state.speechVolume)
+    else change({speechVolume:+knob.value})
+  }
+  knob.oninput=()=>{if(!thumb)change({speechVolume:+knob.value})}
+  knob.onpointerdown=e=>{
+    if(e.pointerType==='mouse'||thumb||e.button!==0)return
+    e.preventDefault()
+    thumb={id:e.pointerId,x:e.clientX,y:e.clientY,horizontal:false}
+    knob.setPointerCapture(e.pointerId)
+  }
+  knob.onpointermove=e=>{
+    if(e.pointerId!==thumb?.id)return
+    const dx=Math.abs(e.clientX-thumb.x),dy=Math.abs(e.clientY-thumb.y)
+    if(!thumb.horizontal&&dy>6&&dy>dx){release(true);return}
+    if(dx>6)thumb.horizontal=true
+    if(thumb.horizontal)drawVolume(volumeAt(e.clientX))
+  }
+  knob.onpointerup=e=>{if(e.pointerId===thumb?.id){drawVolume(volumeAt(e.clientX));release(false)}}
+  knob.onpointercancel=knob.onlostpointercapture=e=>{if(e.pointerId===thumb?.id)release(true)}
+  window.addEventListener('blur',()=>release(true))
   let lastVoice=state.speechVolume
   $('voiceRange').onchange=e=>{
     const n=+e.target.value
@@ -193,19 +264,25 @@ function controls(){
     lastVoice=n
   }
   $('voiceRange').onpointerdown=()=>lastVoice=state.speechVolume
-  for(const [id,key] of Object.entries({dial:'size',voiceRange:'speechVolume',songRange:'musicVolume',voices:'speechVolume'}))$(id).oninput=e=>change({[key]:+e.target.value})
+  for(const [id,key] of Object.entries({dial:'size',voiceRange:'speechVolume',songRange:'musicVolume'}))$(id).oninput=e=>change({[key]:+e.target.value})
   for(const [id,key] of Object.entries({show:'show',walk:'roam',banter:'banter',speak:'voice'}))$(id).onchange=e=>change({[key]:e.target.checked})
   for(const item of document.querySelectorAll('[data-at]'))item.onchange=()=>change({at:{...state.at,[item.dataset.at]:item.checked}})
   for(const b of $('sizes').children)b.onclick=()=>change({size:+b.dataset.size})
   for(const b of document.querySelectorAll('[data-often]'))b.onclick=()=>change({often:b.dataset.often})
   $('pair').onclick=()=>{settings(false);air.chat(true)}
-  $('sample').onclick=()=>air.greet(live[0]||leader,1,'selector')
+  $('sample').onclick=()=>air.greet(live[0]||leader||'chief',1,'selector')
   $('undo').onclick=()=>{
     if(!back.length)return
+    if(back.length===1)$('saveLook').focus({preventScroll:true})
     historyKey=''
-    Object.assign(state,back.pop())
+    const undo=back.pop()
+    if(undo.state.cast.join()!==state.cast.join())chosen=undo.last||''
+    Object.assign(state,undo.state)
     sync()
     save()
+  }
+  $('find').onkeydown=e=>{
+    if(e.key==='Escape'&&e.target.value){e.preventDefault();e.stopPropagation();e.target.value='';e.target.dispatchEvent(new Event('input'))}
   }
   $('find').oninput=e=>{
     const q=e.target.value.trim().replaceAll(' ','').toLowerCase()
@@ -221,6 +298,7 @@ function controls(){
   }
   $('saveLook').onclick=()=>{
     $('title').value='로비 '+(themes.length+1)
+    $('album').returnValue='cancel'
     $('album').showModal()
     $('title').select()
   }
@@ -232,21 +310,61 @@ function controls(){
     head.textContent='저장한 테마'
     bar.append(head)
     for(const theme of themes){
-      const b=document.createElement('button')
+      if(!theme?.state||typeof theme.name!=='string')continue
+      const row=document.createElement('div'),b=document.createElement('button'),more=document.createElement('button')
+      row.className='saved-row'
       b.textContent=theme.name
-      b.onclick=()=>{change(structuredClone(theme.state));report('테마를 입혔어.')}
-      bar.append(b)
+      b.onclick=()=>{if(change(structuredClone(theme.state))!==false)report('테마를 입혔어.')}
+      more.setAttribute('aria-label',theme.name+' 정리')
+      more.textContent='···'
+      more.onclick=()=>{
+        if(row.nextElementSibling?.classList.contains('remove-theme')){row.nextElementSibling.remove();return}
+        const ask=document.createElement('div'),name=document.createElement('span')
+        ask.className='remove-theme'
+        name.textContent='이 테마만 목록에서 지울까?'
+        const cancel=document.createElement('button'),drop=document.createElement('button')
+        cancel.textContent='취소'
+        drop.textContent='지우기'
+        cancel.onclick=()=>{ask.remove();more.focus()}
+        drop.onclick=()=>{
+          try{
+            const now=previous(), stamp=JSON.stringify(theme),at=now.themes.findIndex(item=>JSON.stringify(item)===stamp)
+            if(at<0){report('다른 창에서 바뀌었어. 다시 확인해 줘.');return}
+            now.themes.splice(at,1)
+            localStorage.setItem(model,JSON.stringify(now))
+            themes=now.themes
+            renderThemes()
+            $('saveLook').focus()
+          }catch{report('테마 목록을 바꾸지 못했어.')}
+        }
+        ask.append(name,drop,cancel)
+        row.after(ask)
+        cancel.focus()
+      }
+      row.append(b,more)
+      bar.append(row)
     }
   }
-  $('album').onclose=()=>{
-    if($('album').returnValue!=='save')return
+  $('cancelTheme').onclick=()=>$('album').close('cancel')
+  $('album').querySelector('form').onsubmit=e=>{
+    e.preventDefault()
+    if(!$('album').open||e.isComposing)return
     const name=$('title').value.trim()||'로비 '+(themes.length+1)
-    if(themes.length>=12){report('이 브라우저에 테마를 12개까지 저장할 수 있어.');return}
-    themes.push({name,state:structuredClone(state)})
-    save()
-    renderThemes()
-    $('themes').scrollIntoView({block:'end'})
+    const kept=save({name,state:structuredClone(state)})
+    $('album').close(kept?'save':'cancel')
+    if(kept)$('themes').scrollIntoView({block:'end'})
   }
+  refreshThemes=renderThemes
+  window.addEventListener('storage',e=>{
+    if(e.key!==model)return
+    try{
+      const next=previous()
+      if(JSON.stringify(next.themes)!==JSON.stringify(themes)){
+        themes=next.themes
+        renderThemes()
+      }
+    }catch{}
+  })
   renderThemes()
   window.addEventListener('click',e=>{
     const b=e.target.closest('button')
@@ -260,19 +378,33 @@ async function main(){
   setInterval(clock,10000)
   const [s,index]=await Promise.all([createSprites(),fetch('./voice/index.json',{credentials:'omit',mode:'same-origin'}).then(r=>r.json())])
   sprites=s
+  team=createTeam(sprites.actors)
   actors=new Map(sprites.actors.map((person,i)=>[person.id,{...person,role:roles[i]}]))
   load()
   play=createPlay({canvas:$('play'),sprites,onEvent:e=>air?.react(e)})
-  air=openAir({index,state,actors,draw,crew:()=>live,play,receiver,report,modal})
+  air=openAir({index,state,actors,draw,crew:()=>live,play,receiver,report,modal,speechPose:(id,pic)=>sprites.speechPose?.(id,pic)||pic,choiceMouth:(id,level,speaking)=>faces?.speak(id,level,speaking)})
   faces=mountFaces({top:$('faces'),roster:$('roster'),sprites,change,greet:air.greet,stop:air.stop,caption:air.voiceText})
   tailor=mountTailor($('tailor'),{sprites,change,reset:()=>change(structuredClone(first))})
   stock=mountStock($('stock'),index)
-  attachReel($('badge'),{onTurn:()=>{const turned=$('badge').classList.toggle('turned');$('badge').setAttribute('aria-label',turned?'보관함 예시 · 대화 1, 인물 카드 0, 월드인포 0 · 앞면 보기':'사원증 뒷면 보기')},onSound:air.fx})
+  attachReel($('badge'),{onTurn:()=>{const turned=$('badge').classList.toggle('turned');$('badge').setAttribute('aria-label',turned?'보관함 예시 · 대화 1, 인물 카드 0, 월드인포 0 · 앞면 보기':'사원증 뒷면 보기')},onSound:air.fx,onReturn:()=>air.reply('reel')})
   controls()
   sync()
   const ob=new ResizeObserver(layout)
   ob.observe(stage)
   ob.observe(radio)
+  const list=side.querySelector('.options')
+  let checkFocus
+  const position=new ResizeObserver(()=>{
+    cancelAnimationFrame(checkFocus)
+    const active=document.activeElement
+    if(!list.contains(active)||side.hidden)return
+    checkFocus=requestAnimationFrame(()=>{
+      if(active!==document.activeElement||!active.getClientRects().length||side.hidden)return
+      const b=rect(active),area=rect(list)
+      if(b.top<area.top||b.bottom>area.bottom)active.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+    })
+  })
+  position.observe(list)
   window.addEventListener('resize',layout)
   window.addEventListener('pageshow',layout)
   document.documentElement.dataset.ready='yes'

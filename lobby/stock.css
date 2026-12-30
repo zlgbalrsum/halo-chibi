@@ -32,6 +32,7 @@
 #stock .stock-progress::-webkit-progress-value { background:var(--blue); border-radius:12px }
 #stock .stock-progress::-moz-progress-bar { background:var(--blue); border-radius:12px }
 #stock .stock-actions {
+  --stock-confirm:clamp(76px,5.5em,92px);
   display:flex;
   flex-wrap:wrap;
   gap:8px;
@@ -58,3 +59,12 @@
 }
 #stock button[data-stock-act=erase] { flex-basis:100%; background:var(--card) }
 #stock button[data-stock-act=confirm-erase] { color:var(--red); border-color:var(--red) }
+/* 전후 단추가 다른 줄로 밀려도 확인을 누르려면 옆으로 최소 16px 옮겨야 해. */
+#stock button:is([data-stock-act=now],[data-stock-act=wifi],[data-stock-act=erase]) {
+  max-width:calc(100% - var(--stock-confirm) - 16px);
+}
+#stock button:is([data-stock-act=confirm],[data-stock-act=confirm-erase]) {
+  flex:0 0 var(--stock-confirm);
+}
+#stock button[data-stock-act=wifi] { margin-inline-start:auto }
+#stock .stock-actions.stock-from-wifi { flex-direction:row-reverse }

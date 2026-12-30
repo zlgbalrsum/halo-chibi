@@ -112,12 +112,15 @@ export function mountStock(container, index) {
       ? size(done) + ' / ' + size(total)
       : '총 ' + size(total)
   }
-  function show(step, reason = '') {
+  function show(step, reason = '', trigger) {
     if (closed) return
-    const focused = actions.contains(document.activeElement) || document.activeElement === heading
+    const focused = !!trigger || actions.contains(document.activeElement) || document.activeElement === heading
+    const before = trigger?.detail > 0 && trigger.currentTarget.getBoundingClientRect()
+    const openedAt = trigger?.timeStamp
     phase = container.dataset.stock = step
     count()
     actions.replaceChildren()
+    actions.classList.toggle('stock-from-wifi', step === 'ask' && wifi)
     function button(act, label, fn) {
       const el = document.createElement('button')
       el.type = 'button'
@@ -128,16 +131,24 @@ export function mountStock(container, index) {
     }
     const confirm = step === 'ask' || step === 'erase'
     if (confirm) {
+      // 확인은 반대편에 둬. 창 크기나 스크롤이 바뀌어도 원래 단추 자리의 연타는 받지 않아.
+      // 키보드와 보조 기기의 좌표 없는 클릭, 새 위치를 직접 누른 클릭은 그대로 받아.
+      const accept = event => {
+        if (before && event.detail > 0 && event.timeStamp - openedAt < 500 &&
+            event.clientX >= before.left && event.clientX <= before.right &&
+            event.clientY >= before.top && event.clientY <= before.bottom) return
+        run(step === 'erase')
+      }
       button('cancel', '취소', () => show('idle'))
       if (step === 'erase') {
         const bytes = [...extras.values()].reduce((sum, n) => sum + n, done)
         note.textContent = '이 브라우저에서 미리 받은 목소리 ' + size(bytes) + '만 지울까?'
-        button('confirm-erase', '지우기', () => run(true))
+        button('confirm-erase', '지우기', accept)
       } else {
         note.textContent = wifi
           ? '이 창에서 와이파이로만 ' + size(total - done) + ' 받을까?'
           : size(total - done) + ' 지금 받을까? 모바일 데이터를 쓸 수 있어.'
-        button('confirm', '받기', () => run(false))
+        button('confirm', '받기', accept)
       }
     } else if (step === 'load' || step === 'wait') {
       note.textContent = step === 'wait' ? '와이파이를 기다리고 있어.' : '치비 목소리를 받고 있어.'
@@ -152,10 +163,10 @@ export function mountStock(container, index) {
         : done === total ? '목소리를 모두 받아 뒀어.' : done || extras.size ? '남은 목소리만 이어서 받을 수 있어.'
           : '이 브라우저에 받아 두면 말소리가 바로 나와.')
       if (done !== total) {
-        button('now', step === 'error' ? '다시 받기' : done ? '이어서 받기' : '지금 받기', () => ask(false))
-        if (canTell && net.type !== 'unknown') button('wifi', '와이파이에서만', () => ask(true))
+        button('now', step === 'error' ? '다시 받기' : done ? '이어서 받기' : '지금 받기', e => ask(false, e))
+        if (canTell && net.type !== 'unknown') button('wifi', '와이파이에서만', e => ask(true, e))
       }
-      if (done || extras.size) button('erase', '미리 받은 것만 지우기', () => show('erase'))
+      if (done || extras.size) button('erase', '미리 받은 것만 지우기', e => show('erase', '', e))
     }
     if (focused) {
       const next = actions.firstChild || heading
@@ -173,9 +184,9 @@ export function mountStock(container, index) {
       else count()
     }
   }
-  function ask(onlyWifi) {
+  function ask(onlyWifi, event) {
     wifi = onlyWifi
-    show('ask')
+    show('ask', '', event)
   }
   function escape(e) {
     if (e.key === 'Escape' && (phase === 'ask' || phase === 'erase')) {

@@ -105,7 +105,7 @@ label.row,#where summary{cursor:pointer}
 #album input{font:inherit;width:100%;min-height:44px;color:inherit;background:transparent;border:1px solid var(--soft);border-radius:8px;padding:0 8px}
 #album form>div{justify-content:flex-end}
 #album button{min-height:40px}
-#themes button{width:100%;justify-content:start;padding:10px;border:1px solid var(--soft);margin-top:6px}
+#themes button{white-space:normal;overflow-wrap:anywhere;width:100%;justify-content:start;padding:10px;border:1px solid var(--soft);margin-top:6px}
 #themes b{display:block;color:var(--navy);margin-top:12px}
 #bubble,#alert,#broadcast{position:absolute;z-index:9;max-width:min(88%,340px);padding:8px 12px;background:var(--card);border:1.4px solid var(--line);border-radius:12px;box-shadow:2px 3px 0 var(--line);font-size:15px;line-height:1.36;pointer-events:none;overflow-wrap:anywhere}
 #bubble b,#broadcast b{display:block;color:var(--navy);font-size:.92em;margin-bottom:2px}
@@ -176,7 +176,7 @@ nav{transform:scale(.85);transform-origin:left top}
 }
 @container office (height < 340px){
 #badge{top:9%;width:17cqh}
-#receiver{top:55px}
+#receiver{bottom:calc(33px + env(safe-area-inset-bottom))}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
@@ -189,3 +189,45 @@ nav{transform:scale(.85);transform-origin:left top}
 #badge .stats strong{font-size:11.7cqw;margin-left:auto;color:#104a79}
 #badge .edits{display:flex;align-items:center;gap:3.5cqw;font-size:4.8cqw;font-weight:700}
 #badge .edits span{border-bottom:.45cqw solid;padding-bottom:1.5cqw}
+
+#voices{touch-action:pan-y;height:44px}
+#bubble{pointer-events:auto;display:block;text-align:start;cursor:pointer}
+#bubble:active{translate:none}
+#bubble #speaker{display:none}
+#bubble[data-inner]{color:var(--muted)}
+#bubble .unread{visibility:hidden}
+#bubble:focus-visible{outline-offset:3px}
+#office:has(.play-actor[data-held]) #bubble{pointer-events:none}
+@container office (width < 706px) and (height < 340px){#receiver{top:94px;bottom:auto}}
+@container office (width < 706px) and (height < 570px){#broadcast{bottom:calc(140px + env(safe-area-inset-bottom));max-height:calc(100% - 152px)}}
+@container office (min-width:706px) and (height < 520px){#broadcast{left:105px;right:auto;bottom:calc(150px + env(safe-area-inset-bottom));max-width:min(48%,360px)}}
+@container office (width < 706px) and (height < 600px){#receiver.open~#broadcast,#receiver.open~#bubble{visibility:hidden;pointer-events:none}}
+@container office (width < 706px) and (height < 395px){#broadcast{bottom:calc(136px + env(safe-area-inset-bottom));max-width:76%;font-size:14px;max-height:calc(100% - 165px);transform:translateX(-58%)}#guest{width:48px;height:48px}}
+
+@container office (height < 340px) and (min-width:706px){
+ #receiver{top:auto;bottom:calc(33px + env(safe-area-inset-bottom))}
+ #badge{top:8%;width:min(18cqw,19cqh)}
+ header{right:calc(25cqh + 30px);height:min(55px,18cqh);top:10px}
+}
+@container office (height < 510px) and (min-width:706px){#clock time{font-size:30px}}
+
+#samplePortrait{width:54px;height:54px}
+#sample{min-height:60px;display:flex;justify-content:center;gap:8px}
+#bubble{max-height:min(45%,204px);overflow:visible;max-width:min(80%,300px);min-width:40px;line-height:1.38;font-size:14px}
+#bubble #line{display:block;overflow:auto;max-height:min(40cqh,184px);overscroll-behavior:contain;scrollbar-width:thin}
+#bubble .unread{display:inline;pointer-events:none}
+@container office (width<706px) and (height<510px) and (height>=400px){#badge{width:min(14cqw,11cqh);top:12px}}
+@container office (min-width:706px) and (height < 440px){#broadcast{right:calc(50% - 175px);left:auto;bottom:154px;max-width:min(350px,60%)}}
+@media(forced-colors:active){
+ #badge .face{outline:1px solid CanvasText}
+ #badge .strap{background:ButtonText}
+ #badge .bottom i,#badge .seal b{forced-color-adjust:none;background-color:white}
+}
+
+.saved-row,.remove-theme{display:flex;align-items:stretch;gap:6px}
+#themes .saved-row button{min-width:0;min-height:44px}
+#themes .saved-row button:last-child{width:44px;flex:none;justify-content:center}
+.remove-theme{margin:6px 0 15px;flex-wrap:wrap;padding:8px;background:var(--back);border-radius:8px}
+.remove-theme span{flex:1 1 100%}
+#themes .remove-theme button{flex:1;min-height:44px;justify-content:center;background:var(--card)}
+.remove-theme button:first-of-type{color:var(--red)}

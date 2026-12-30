@@ -46,9 +46,9 @@ export function mountFaces({top, roster, sprites, change, greet, stop, caption})
   const portraits = new Map()
   let lastLook, redraw
   let state = {guide:'turns', press:'same', cast:[], show:true, roam:true, voice:true, speechVolume:100}
-  function paint(canvas, id, frame = 0) {
+  function paint(canvas, id, frame = 0, mouth = 0, speaking = false) {
     const ctx = canvas.getContext('2d'), size = canvas.width
-    const pose = {id, pose:'hello', frame, x:size/2, y:size*.97, size:size*.93, still:true, look:state}
+    const pose = {id, pose:'hello', frame, x:size/2, y:size*.97, size:size*.93, still:!speaking, mouth, speaking, time:performance.now(), reducedMotion:reduce.matches, look:state}
     // 발과 그림 한가운데가 다른 자세도 양 날개가 다 보이게 해.
     const box = sprites.measure?.(pose)
     if (box) {
@@ -146,10 +146,10 @@ export function mountFaces({top, roster, sprites, change, greet, stop, caption})
   plain.dataset.mascotPlain = ''
   plain.onchange = () => change({plain:plain.checked})
   const press = group(top, 'press', '단추 인물', [['same','안내와 같게'],['plain','보통 글']])
-  const preview = add(press.group, 'div', 'mascot-sample')
-  preview.setAttribute('aria-live','polite')
-  add(preview, 'small', '', '지금 단추 글')
-  const words = [0,1,2].map(() => add(preview, 'p', ''))
+  const previewText = add(press.group, 'div', 'mascot-sample')
+  previewText.setAttribute('aria-live','polite')
+  add(previewText, 'small', '', '지금 단추 글')
+  const words = [0,1,2].map(() => add(previewText, 'p', ''))
   const again = add(top, 'div', 'mascot-again')
   add(again, 'b', 'mascot-label', '처음 고르기 화면')
   const reopen = add(again, 'button', '', '다시 보기')
@@ -293,11 +293,37 @@ export function mountFaces({top, roster, sprites, change, greet, stop, caption})
       renderDraft()
     }
   }
+  let lastFrame=0,active=''
+  function preview(id){
+    const el=document.getElementById('samplePortrait')
+    if(el&&people.has(id))paint(el,id)
+  }
+  function speak(id,mouth,speaking){
+    if(speaking && (reduce.matches || state.parts?.talk===false || state.move==='off')){
+      if(active!==id)return
+      speaking=false;mouth=0
+    }
+    const now=performance.now()
+    if(speaking && active===id && now-lastFrame<28)return
+    lastFrame=now
+    active=speaking?id:''
+    if(dialog.open){
+      if(id!==draft)return
+      const entry=cards.find(c=>c.id===id)
+      if(entry)paint(entry.canvas,id,Math.max(0,turn-1),mouth,speaking)
+    }else{
+      const sample=document.getElementById('samplePortrait')
+      if(sample)paint(sample,id,0,mouth,speaking)
+      for(const canvas of portraits.get(id)||[]){
+        if(canvas.closest('[data-mascot-pick=cast]')&&canvas.getClientRects().length)paint(canvas,id,0,mouth,speaking)
+      }
+    }
+  }
   function destroy() {
     finish(false)
     cancelAnimationFrame(redraw)
     for (const node of [guide.group, label, press.group, again, cast.group, dialog]) node.remove()
   }
   update({})
-  return {update, open, destroy}
+  return {update, open, speak, preview, destroy}
 }

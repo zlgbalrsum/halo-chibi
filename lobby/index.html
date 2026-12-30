@@ -35,7 +35,7 @@
 <button disabled><svg><use href="#books"/></svg>자료</button>
 <hr><button id="settings" aria-label="설정" aria-expanded="false" aria-controls="side"><svg><use href="#gear"/></svg>설정</button>
 </nav>
-<button id="badge" aria-label="사원증 뒤집기" aria-description="줄을 끌어당겼다가 놓을 수도 있어.">
+<button id="badge" aria-label="사원증 뒤집기" aria-description="카드를 잡아당겼다 놓아 봐.">
 <span class="strap"></span><span class="flip">
 <span class="face">
 <span class="bar"><i>사원증</i>H.A.L.O ID CARD <svg><use href="#flip"/></svg></span>
@@ -51,7 +51,7 @@
 <div id="floor"></div>
 <div id="stage"><canvas id="play"></canvas></div>
 <section id="receiver" aria-label="로비 소리"></section>
-<div id="bubble" role="status" hidden><b id="speaker"></b><span id="line"></span></div>
+<button id="bubble" type="button" hidden><b id="speaker"></b><span id="line"></span></button>
 <button id="broadcast" hidden aria-label="사내방송 멈추기"><canvas width="160" height="160" id="guest"></canvas><span><b id="airName">사내방송</b><span id="airLine" aria-live="polite"></span></span><svg><use href="#close"/></svg></button>
 </section>
 <aside id="side" aria-labelledby="customTitle" hidden>
@@ -67,6 +67,7 @@
 <label class="row">치비 보이기<input type="checkbox" id="show" data-chibi-show></label>
 <div id="more">
 <details id="where"><summary>보일 자리 <span id="placesLabel">모두</span></summary>
+<p class="sub">로비에서는 방송 그림에 적용돼. 설명 쪽지와 빈 화면, 답을 기다리는 화면은 본앱에서 볼 수 있어.</p>
 <label class="row">설명 쪽지<input data-at="tip" type="checkbox"></label>
 <label class="row">소리로 듣는 화면<input data-at="listen" type="checkbox"></label>
 <label class="row">빈 화면<input data-at="empty" type="checkbox"></label>
@@ -82,8 +83,8 @@
 <label class="row">소리 내어 읽기<input type="checkbox" id="speak" data-sound-choice="babble"></label>
 <label class="row">치비 설명 읽기<input type="checkbox" id="tips" disabled></label>
 <p class="sub">본앱의 설명 녹음은 이 로비에 들어 있지 않아.</p>
-<label class="row">읽는 소리 크기<input type="range" min="0" max="100" step="5" id="voices"><output id="current"></output></label>
-<button id="sample" class="outlined">들어 보기</button>
+<label class="row">읽는 소리 크기<input type="range" min="0" max="100" step="1" id="voices"><output id="current"></output></label>
+<button id="sample" class="outlined"><canvas aria-hidden="true" id="samplePortrait" width="168" height="168"></canvas><span id="sampleName">들어 보기</span></button>
 <div id="stock"></div></div>
 </div>
 <div id="tailor"></div>
@@ -91,6 +92,6 @@
 </div>
 </aside>
 <div id="alert" role="status" hidden></div>
-<dialog id="album"><form method="dialog"><h2>테마로 저장</h2><label>이름<input id="title" maxlength="28" autocomplete="off"></label><div><button value="cancel" formnovalidate>취소</button><button id="commit" class="outlined" value="save">저장</button></div></form></dialog>
+<dialog id="album" aria-labelledby="albumName"><form method="dialog"><h2 id="albumName">테마로 저장</h2><label>이름<input id="title" maxlength="28" autocomplete="off"></label><div><button type="button" id="cancelTheme">취소</button><button id="commit" class="outlined" value="save">저장</button></div></form></dialog>
 </main><noscript>치비를 만나려면 브라우저에서 자바스크립트를 켜 줘.</noscript>
 </body></html>

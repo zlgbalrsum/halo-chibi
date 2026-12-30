@@ -201,6 +201,7 @@ export function mountTailor(container, { sprites, change, reset }) {
   const { signal } = controller
   const listen = (event, callback) => container.addEventListener(event, callback, { signal })
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
+  let reduced=calm.matches
   const body = one('.tc-body'), sample = one('.chibi-papers')
   const fold = one('[data-chibi-act=parts]'), inside = one('#tc-parts')
   const chip = one('[data-chibi-ink]'), code = one('[data-code]')
@@ -273,7 +274,7 @@ export function mountTailor(container, { sprites, change, reset }) {
   function paint(now) {
     tick = 0
     if (!visible || !actor || !state.show || document.hidden || signal.aborted) return
-    const still = calm.matches || state.move === 'off'
+    const still = reduced || state.move === 'off'
     if (dirty || now - painted >= (dotted(state.style) ? 80 : state.move === 'rich' ? 32 : 49)) {
       papers.forEach((canvas, i) => draw(canvas, { ...state, ink: tryingInk || state.ink, night: !!i }, now, still))
       if (dirty) thumbs.forEach(canvas => draw(canvas, { ...state, style: canvas.parentElement.dataset.chibiStyle }, now, true))
@@ -293,7 +294,7 @@ export function mountTailor(container, { sprites, change, reset }) {
   })
   observer.observe(body)
   document.addEventListener('visibilitychange', queue, { signal })
-  calm.addEventListener('change', () => update(state), { signal })
+  calm.addEventListener('change', e => {reduced=e.matches;update(state)}, { signal })
   const scroller = container.closest('.options')
   function keepVisible() {
     const active = document.activeElement
@@ -319,7 +320,7 @@ export function mountTailor(container, { sprites, change, reset }) {
   function update(next) {
     state = next
     if (state.ink) own = false
-    const chosen = sprites.actors.find(a => a.id === state.guide) || sprites.actors.find(a => a.id === 'chief') || sprites.actors[0]
+    const chosen = sprites.actors.find(a => a.id === (state.guide==='turns'?state.talker:state.guide)) || sprites.actors.find(a => a.id === 'chief') || sprites.actors[0]
     if (actor !== chosen) {
       turn++
       actor = chosen
@@ -331,8 +332,8 @@ export function mountTailor(container, { sprites, change, reset }) {
     }
     body.hidden = !state.show
     const moving = state.move !== 'off'
-    one('.tc-fold').hidden = !moving || calm.matches
-    one('.tc-calm').hidden = !moving || !calm.matches
+    one('.tc-fold').hidden = !moving || reduced
+    one('.tc-calm').hidden = !moving || !reduced
     const on = Object.keys(parts).filter(key => state.parts[key])
     fold.querySelector('span').textContent = on.length === Object.keys(parts).length ? '모두' : on.map(key => parts[key]).join(' · ') || '없음'
     for (const item of all('[data-chibi-part]')) item.checked = state.parts[item.dataset.chibiPart]

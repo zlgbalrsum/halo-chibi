@@ -72,6 +72,28 @@ function choose(options, crowd, speakers) {
 export function createProgram(index) {
   const groups = new Map(), played = new Map(), speakers = [], past = [], history = []
   let turn = 0, tapped, tapTime, taps
+  const key='halo-lobby-episodes-v1'
+  const lookup=new Map((index.talks||[]).map(row=>[row.id,row]))
+  const programs=new Map((index.radio||[]).map(row=>[row.id,row]))
+  function restore(){
+    try{
+      const data=JSON.parse(localStorage.getItem(key)||'null')
+      if(!data)return
+      for(const [id,at] of data.seen)if(lookup.has(id)&&Number.isFinite(at)&&at>0&&at<=Date.now()){
+        const before=played.get(id)
+        if(!before||before.at<at)played.set(id,{at,turn:++turn})
+      }
+      past.splice(0,past.length,...data.radio.map(id=>programs.get(id)).filter(Boolean).slice(0,32))
+    }catch{}
+  }
+  function save(){
+    try{
+      const since=Date.now()-365*24*hour
+      const seen=[...played.entries()].filter(([_,x])=>x.at>=since).sort((a,b)=>a[1].turn-b[1].turn).map(([id,x])=>[id,x.at])
+      localStorage.setItem(key,JSON.stringify({seen,radio:past.map(r=>r.id)}))
+    }catch{}
+  }
+  restore()
   for (const row of index.talks ?? []) {
     if (!row.who?.length || !row.lines?.length) continue
     const on = row.kind ?? row.when?.on ?? 'auto'
@@ -79,6 +101,7 @@ export function createProgram(index) {
     groups.get(on).push(row)
   }
   function remember(row) {
+    save()
     history.unshift(row.id)
     if (history.length > 12) history.pop()
     return row

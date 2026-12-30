@@ -159,7 +159,7 @@ export function createSound(index) {
           job.meter?.disconnect()
         }
         resolve(status)
-        if (job.started) onMeter?.(0)
+        if (job.started) onMeter?.(0,false)
       }
       async function start() {
         if (context.state !== 'running') await waking
@@ -183,13 +183,24 @@ export function createSound(index) {
           source.connect(meter)
           meter.connect(gain)
           const samples = new Uint8Array(meter.fftSize)
+          const data=buffer.getChannelData?.(0),rate=buffer.sampleRate
+          const started=context.currentTime, span=Math.ceil(rate/30)
           function measure() {
             if (active !== job) return
             meter.getByteTimeDomainData(samples)
             let sum = 0
-            for (const sample of samples) sum += (sample - 128) ** 2
-            frame = requestAnimationFrame(measure)
-            onMeter(level(Math.sqrt(sum / samples.length) / 20))
+            // 본편처럼 음량 막대와 상관없이 현재 발음의 1/30초를 읽어.
+            let amp=0
+            if(data?.length&&rate>0){
+              const lo=Math.max(0,Math.floor((context.currentTime-started)*rate)),hi=Math.min(data.length,lo+span)
+              for(let i=lo;i<hi;i++)sum+=data[i]*data[i]
+              if(hi>lo)amp=Math.sqrt(sum/(hi-lo))*12
+            }else{
+              for(const sample of samples)sum+=(sample-128)**2
+              amp=Math.sqrt(sum/samples.length)/20
+            }
+            frame=requestAnimationFrame(measure)
+            onMeter(level((amp-.08)/.92),true,Math.max(0,context.currentTime-started))
           }
           frame = requestAnimationFrame(measure)
         } else source.connect(gain)

@@ -1,3 +1,5 @@
+import { colorBase } from './palette.js'
+
 // 좌표는 CSS 픽셀, 시간은 밀리초야. 회전과 걸음 주기는 라디안으로 받아.
 const directory = new URL('./sprites/', import.meta.url)
 const aliases = {
@@ -7,6 +9,15 @@ const aliases = {
 const free = new Set(['held', 'swing', 'fall'])
 const sleepy = new Set(['goodnight', 'night', 'faint'])
 const festive = new Set(['hello', 'praise', 'thanks', 'congrats'])
+const similar = [
+  ['explain','help','recommend','working','tidy','listen'],
+  ['praise','yes','thanks','confirmed','congrats','unboxing'],
+  ['caution','danger','glare','angry','error','brace'],
+  ['sigh','shrug','empty','overtime','coffee','stomach','leave'],
+  ['night','goodnight','faint','dizzy','stumble'],
+  ['karaoke','gaming','congrats','praise']
+]
+const fixedPose = new Set(['held','swing','fall','land'])
 const bounded = (value, a = 0, b = 1) => Math.max(a, Math.min(b, value))
 const list = value => Array.isArray(value) ? value : [value]
 const modulo = (n, count) => (Math.trunc(n) % count + count) % count
@@ -68,8 +79,13 @@ async function bitmap(blob) {
 }
 
 // 압축된 그림은 자세끼리 한 번에 받아. 풀어 놓은 그림은 자주 쓰는 것만 남겨.
-function collection(files) {
+function collection(files, people) {
   const sheets = new Map(), opened = new Map(), pending = new Map(), retry = new WeakMap()
+  const owners = new WeakMap()
+  const translucent=people.find(actor=>actor.id==='feed')?.poses.stumble?.[0]
+  for (const person of people) for (const poses of Object.values(person.poses)) {
+    for (const entry of poses) owners.set(entry,person.id)
+  }
   let pixels = 0
   function sheet(n) {
     if (!sheets.has(n)) {
@@ -93,9 +109,13 @@ function collection(files) {
     const [n, ...at] = entry.u
     const file = await sheet(n)
     const pieces = await Promise.all(at.slice(1).map((end, i) => bitmap(file.slice(at[i], end, 'image/webp'))))
+    const who = owners.get(entry)
+    pieces[0] = await colorBase(who,entry,pieces[0])
+    if (pieces[1]) pieces[1] = await colorBase(who,entry,pieces[1],'lid')
+    if (pieces[2]) pieces[2] = await colorBase(who,entry,pieces[2],'mid')
     const [base, lid, mid] = pieces
     const area = pieces.reduce((sum, p) => sum + p.width * p.height, 0) + Math.ceil(base.width * 1.24) ** 2
-    const art = { base, lid, mid, pieces, area }
+    const art = { base, lid, mid, pieces, area, keepHair:entry===translucent }
     pixels += area
     opened.set(entry, art)
     for (const [key, old] of opened) {
@@ -171,7 +191,10 @@ function backing(entry, art, look) {
     const d = field[i] - close
     const line = rim ? bounded(rim + .5 - d) : 0
     const j = i * 4
-    for (let k = 0; k < 3; k++) rgba[j+k] = ink[k] + (border[k]-ink[k])*line
+    // 휘청일 때 반투명한 청록 머리가 흰 안감 때문에 하얗게 바래지 않게 해.
+    const tinted=art.keepHair && rgba[j+3]>=155 && rgba[j+1]-rgba[j]>44
+      && Math.abs(rgba[j+2]-rgba[j+1])<22 && rgba[j+1]>111 && rgba[j+1]<223
+    if(!tinted)for (let k = 0; k < 3; k++) rgba[j+k] = ink[k] + (border[k]-ink[k])*line
     rgba[j + 3] = 255 * bounded(d + .5)
   }
   pen.putImageData(mask, 0, 0)
@@ -405,26 +428,93 @@ function closeLiftEyes(pen, entry, shut) {
   }
 }
 
+// 열린 입은 원화 자체가 가장 큰 발음이야. 입술 위아래를 같은 선으로 모아서
+// 조용한 음절에는 다물고, 큰 음절에는 이와 혀까지 원본 그대로 돌아와.
+function speechShape(pen, entry) {
+  const [cx,cy,deg,up,down,left,right] = entry.m
+  const curve = entry.j || [-left-1.1,-up-1.3,down+.35, right+1.1,-up-1.3,down+.35]
+  const span = curve.at(-3) - curve[0]
+  const cos = Math.cos(deg*Math.PI/180), sin = Math.sin(deg*Math.PI/180)
+  const r = 7 + Math.ceil(Math.hypot(Math.max(left,right,-curve[0],curve.at(-3)),Math.max(up,down)))
+  const x = Math.floor(cx)-r, y = Math.floor(cy)-r, n = 2*r+2
+  const src = pen.getImageData(x,y,n,n).data
+  function color(u,v,ch) {
+    const px = bounded(cx-x-.5+cos*u-sin*v,0,n-1.001), py = bounded(cy-y-.5+sin*u+cos*v,0,n-1.001)
+    const ix=Math.floor(px), iy=Math.floor(py), tx=px-ix, ty=py-iy
+    const a=(ix+iy*n)*4+ch, b=a+n*4
+    return (1-ty)*((1-tx)*src[a]+tx*src[a+4])+ty*((1-tx)*src[b]+tx*src[b+4])
+  }
+  const samples = []
+  for (let k=-4;k<=4;k++) for (let h=1;h<=4;h++) {
+    const rgb = [0,1,2].map(c=>color(k*span/14,-up-h,c))
+    if (Math.min(...rgb)>108 && rgb[0]+15>=rgb[2]) samples.push(rgb)
+  }
+  const skin = [0,1,2].map(c=>samples.map(rgb=>rgb[c]).sort((a,b)=>a-b)[Math.floor(samples.length*.55)] ?? color(0,-up-1,c))
+  const points = []
+  for (let j=0;j<n;j++) for (let i=0;i<n;i++) {
+    const at = (j*n+i)*4
+    if (src[at+3]<210) continue
+    const dx = i+x+.5-cx, dy = j+y+.5-cy
+    const u = dx*cos+dy*sin, v = dy*cos-dx*sin
+    if (u<=curve[0] || u>=curve.at(-3)) continue
+    let k=3
+    while (k<curve.length-3 && curve[k]<u) k+=3
+    const t=(u-curve[k-3])/(curve[k]-curve[k-3])
+    const lo=curve[k-2]*(1-t)+curve[k+1]*t, hi=curve[k-1]*(1-t)+curve[k+2]*t
+    const margin=Math.min(v-lo,hi-v,u-curve[0],curve.at(-3)-u)
+    if (margin<=0) continue
+    const arc = Math.sin(Math.PI*(u-curve[0])/span)
+    const line = entry.j ? bounded((up+down)*(.23*arc-.23),lo,hi) : lo + (hi-lo)*(.34+.2*arc)
+    const weight = bounded(margin/(entry.j ? .7 : .88))
+    const distance = Math.max(...skin.map((shade,c) => Math.abs(shade-src[at+c])))
+    points.push({at,u,v,lo,hi,line,weight,arc,skinMatch:bounded((32-distance)/17)})
+  }
+  return {x,y,n,src,skin,points,color}
+}
+
+function closeMouth(pen, shape, open) {
+  const {x,y,n,src,skin,points,color} = shape
+  const tile = pen.getImageData(x,y,n,n), out = tile.data
+  const amount = .08+.92*open
+  for (const {at,u,v,lo,hi,line,weight,arc,skinMatch} of points) {
+    const source = line+(v-line)/amount
+    const inside = bounded(Math.min(source-lo,hi-source)+.5)
+    const stroke = bounded(1.4-Math.abs(v-line)) * bounded((.47-open)*3) * bounded(arc*4)
+    const keep = skinMatch*(1-inside)*(1-stroke)
+    for (let c=0;c<3;c++) {
+      const pigment = inside ? color(u,source,c) : skin[c]
+      const value = skin[c] + (pigment-skin[c])*inside
+      const ink = Math.min(value,src[at+c]*.34)
+      const closed = value+(ink-value)*stroke
+      out[at+c] += weight*(1-keep)*(closed-out[at+c])
+    }
+  }
+  pen.putImageData(tile,x,y)
+}
+
 // 눈과 입은 원래 그려 둔 자리 안에서만 바뀌어. 그림 전체를 다시 읽지 않아.
 function facePainter() {
   const layer = document.createElement('canvas')
   const pen = layer.getContext('2d', { willReadFrequently:true })
-  return function paint(entry, art, shut, voice) {
+  return function paint(entry, art, shut, voice, speaking) {
     const { base, lid, mid } = art
     const eyes = shut > .66 ? lid : shut > .23 ? mid || lid : null
     const liftEyes = shut > .01 && (entry.i || entry.e)
-    if (!eyes && !liftEyes && !(entry.m && voice > .02)) return base
+    const close = entry.m?.[7]===1 && speaking && voice<1
+    if (!eyes && !liftEyes && !close && !(entry.m && voice > .02)) return base
     if (layer.width !== base.width || layer.height !== base.height) {
       layer.width = base.width
       layer.height = base.height
     }
     pen.clearRect(0, 0, layer.width, layer.height)
     pen.drawImage(base, 0, 0)
+    if (close) art.lips ||= speechShape(pen,entry)
     if (liftEyes) closeLiftEyes(pen,entry,bounded(shut))
     pen.save()
     pen.globalCompositeOperation = 'source-atop'
     if (eyes) pen.drawImage(eyes, ...entry.l)
-    if (entry.m && voice > .02) {
+    if (close) closeMouth(pen,art.lips,voice)
+    else if (entry.m && voice > .02 && !(speaking && entry.m[7]===1)) {
       const [x, y, deg, above, below, left, right, type, width, depth] = entry.m
       const tilt = deg * Math.PI / 180
       pen.translate(x, y)
@@ -473,7 +563,10 @@ function transform(entry, pose, options, offset, look) {
     feet: Math.sin(seconds*2*Math.PI*2.65-.73)*power
   }
   const gasp = held ? (.35+.65*Math.sin(seconds*8.8)**2) * Math.exp(-seconds*.8) : 0
-  const voice = look.parts.talk && !options.reducedMotion ? bounded(Math.max(options.mouth || 0,gasp)*look.gain) : 0
+  const speaking = !!options.speaking && !!look.gain && look.parts.talk && !options.reducedMotion
+  const level = bounded(options.mouth || 0)
+  const voice = speaking ? bounded((level-.045)/.69)**.84 :
+    look.parts.talk && !options.reducedMotion ? bounded(Math.max(options.speaking===false ? 0 : level,gasp)*look.gain) : 0
   const step = walking && !quiet && !fixed ? Math.sin(phase) : 0
   const rhythm = Math.sin(beat * (quiet ? 1.15 : 2.1))
   const rise = fixed ? 0 : (rhythm * (quiet ? .016 : .009) + (look.parts.boing ? .024 * step * step : 0) + voice * .014) * look.gain
@@ -525,7 +618,7 @@ function transform(entry, pose, options, offset, look) {
   }
   const blinkAt = held ? closeLids(Math.max(0,lifted-225)%2040,0) : closeLids(time*speed,offset)
   const blink = !look.parts.blink || !look.gain ? 0 : options.blink ?? (quiet ? 1 : still ? 0 : blinkAt)
-  return { a, b, c, d, tx, ty, bounds, voice, blink, beat, still, lift }
+  return { a, b, c, d, tx, ty, bounds, voice, blink, beat, still, lift, speaking }
 }
 
 function sparkle(ctx, bounds, size, beat) {
@@ -555,7 +648,7 @@ function sparkle(ctx, bounds, size, beat) {
 
 export async function createSprites() {
   const { files, people } = await (await read('index.json')).json()
-  const cache = collection(files)
+  const cache = collection(files,people)
   const paint = facePainter()
   const move = flutter()
   let settings = first, current = styleOf(settings)
@@ -568,43 +661,64 @@ export async function createSprites() {
   const actors = people.map(({ id, name, poses }) => ({
     id, name, poses: Object.fromEntries(Object.entries(poses).map(([k, v]) => [k, v.length]))
   }))
-  function select(id, pose = 'idle', frame = 0) {
+  function speechPose(id, pose = 'hello') {
+    const actor = byId.get(id)
+    const name = aliases[pose] || pose
+    if (fixedPose.has(name)) return pose
+    const canTalk = key => Array.isArray(actor?.poses[key]) && actor.poses[key].some(entry => entry.m)
+    if (canTalk(name)) return pose
+    return similar.find(group => group.includes(name))?.find(canTalk) || 'hello'
+  }
+  function mouthArea(entry) {
+    if (!entry.m) return 0
+    const [l,t,r,b] = entry.b
+    const [, , , up,down,left,right,type,w,h] = entry.m
+    const area = type === 1 ? (up+down)*(left+right) : 4*w*h
+    return area / Math.max(r-l,b-t)**2
+  }
+  function select(id, pose = 'idle', frame = 0, speaking = false) {
     const actor = byId.get(id)
     if (!actor) return
+    if (speaking) pose = speechPose(id,pose)
     const chosen = actor.poses[aliases[pose] || pose]
     const all = Array.isArray(chosen) ? chosen : actor.poses.hello
     // 방송 발화는 마이크가 입을 완전히 가린 장을 건너뛰어.
     const frames = pose === 'announce' || pose === 'talk' ? all.filter(entry => entry.m) : all
     const start = pose === 'idle' || pose === 'walk' || pose === 'announce' || pose === 'talk'
       ? Math.max(0, frames.findIndex(it => it.m)) : 0
-    return { entry: frames[modulo(start + frame, frames.length)], offset: actor.offset }
+    let entry = frames[modulo(start + frame, frames.length)]
+    // 입술 한 점만 움직이는 장은 같은 동작 안에서 입이 더 보이는 장을 골라.
+    if (speaking && !entry.n && all !== actor.poses.hello && all !== actor.poses.announce && mouthArea(entry)<.0017) {
+      entry = frames.reduce((best,one) => mouthArea(one)>mouthArea(best) ? one : best,entry)
+    }
+    return { entry, offset: actor.offset, pose }
   }
-  async function preload(ids = [...byId.keys()], pose = 'idle', frame = 0) {
+  async function preload(ids = [...byId.keys()], pose = 'idle', frame = 0, speaking = false) {
     const jobs = []
     for (const id of list(ids)) for (const kind of list(pose)) {
-      const picked = select(id, kind, frame)
+      const picked = select(id, kind, frame, speaking)
       if (picked) jobs.push(cache.load(picked.entry))
     }
     await Promise.all(jobs)
   }
   function measure(options) {
-    const s = select(options.id, options.pose, options.frame)
-    return s && transform(s.entry, options.pose, options, s.offset, appearance(options)).bounds
+    const s = select(options.id, options.pose, options.frame, options.speaking)
+    return s && transform(s.entry, s.pose, options, s.offset, appearance(options)).bounds
   }
   function draw(ctx, options) {
     const { id, pose = 'idle', frame = 0, size } = options
-    const picked = select(id, pose, frame)
+    const picked = select(id, pose, frame, options.speaking)
     if (!picked || !(size > 0)) return
     const { entry, offset } = picked
     const art = cache.request(entry)
     const look = appearance(options)
-    const { a, b, c, d, tx, ty, bounds, blink, voice, beat, still, lift } = transform(entry, pose, options, offset, look)
+    const { a, b, c, d, tx, ty, bounds, blink, voice, beat, still, lift, speaking } = transform(entry, picked.pose, options, offset, look)
     if (!art) return draw(ctx, { ...options, frame: 0, pose: 'idle' })
     ctx.save()
     ctx.transform(a, b, c, d, tx, ty)
     ctx.imageSmoothingEnabled = !look.dot
     ctx.imageSmoothingQuality = 'high'
-    const face = paint(entry, art, blink, voice)
+    const face = paint(entry, art, blink, voice, speaking)
     if (options.sticker === false) ctx.drawImage(face,0,0)
     else {
       const mat = material(entry,art,look)
@@ -612,7 +726,7 @@ export async function createSprites() {
       const tail = (entry.t || lift && entry.tip) && look.parts.tail ? Math.round(Math.sin(beat*3.696)*gain*10)/10 : 0
       const halo = entry.o && look.parts.halo ? Math.round(Math.sin(beat*2.57)*gain*10)/10 : 0
       if (look.dot) {
-        const key = [blink>.66 ? 2 : blink>.23 ? 1 : 0, Math.round(voice*12),tail,halo,lift && Math.round(beat*25)].join('/')
+        const key = [blink>.66 ? 2 : blink>.23 ? 1 : 0, speaking, Math.round(voice*12),tail,halo,lift && Math.round(beat*25)].join('/')
         if (mat.key !== key) {
           mat.frame = tail || halo || lift ? mat.paint(move(mat,art,entry,face,tail,halo,lift),10) : mat.paint(face,0)
           mat.key = key
@@ -626,9 +740,9 @@ export async function createSprites() {
       }
     }
     ctx.restore()
-    if (!still && festive.has(pose)) sparkle(ctx, bounds, size, beat)
+    if (!still && festive.has(picked.pose)) sparkle(ctx, bounds, size, beat)
     return bounds
   }
   await Promise.all(people.flatMap(person => person.poses.hello.map(cache.load)))
-  return { actors, preload, draw, measure, setLook, getLook: () => current, warm: cache.warm }
+  return { actors, preload, draw, measure, speechPose, setLook, getLook: () => current, warm: cache.warm }
 }
