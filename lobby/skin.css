@@ -59,6 +59,8 @@ nav button[aria-expanded=true]{box-shadow:inset 0 0 0 1px var(--soft)}
 #floor:before,#floor:after{height:19px}
 #floor:before{height:26px}
 #receiver{position:absolute;right:20px;bottom:calc(33px + env(safe-area-inset-bottom));z-index:2}
+/* 화면을 돌리며 날아가는 치비는 라디오 뒤로, 직접 든 치비는 앞으로 보내. */
+@container office (min-width:706px){#stage:not(:has(>[data-held]))+#receiver{z-index:5}}
 #side{position:relative;margin:10px 12px 10px 20px;flex:0 0 clamp(342px,33.33vw,420px);background:var(--card);border:1.5px solid var(--line);box-shadow:3px 4px 0 var(--line),0 12px 24px #11283d17;display:flex;flex-direction:column;min-height:0;z-index:12;border-radius:15px;overflow:hidden;font-size:15px;letter-spacing:-.045em}
 .station,h2,.s-tools,.s-tools label,.row,.picks,#sizes,#album form>div{display:flex;align-items:center;gap:9px}
 .station{height:52px;padding:0 14px 0 20px;flex:none;border-bottom:1.4px solid var(--line)}

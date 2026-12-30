@@ -47,7 +47,7 @@ function clock(){
   $('date').textContent=[...(phone()?[]:[d.getFullYear()]),pad(d.getMonth()+1),pad(d.getDate())].join('.')
   document.querySelector('time').textContent=pad(d.getHours())+':'+pad(d.getMinutes())
 }
-function save(addTheme){
+function save(addTheme,chosenFields){
   let current
   try{current=previous()}catch{
     report('저장한 내용을 읽지 못해. 기존 기록을 지키려고 이 창에만 적용했어.')
@@ -60,7 +60,7 @@ function save(addTheme){
   }
   const copy={...current.state}
   for(const [key,val] of Object.entries(state)){
-    if(!persisted||JSON.stringify(persisted[key])!==JSON.stringify(val))copy[key]=val
+    if(!persisted||chosenFields&&Object.hasOwn(chosenFields,key)||JSON.stringify(persisted[key])!==JSON.stringify(val))copy[key]=val
   }
   try{
     localStorage.setItem(model,JSON.stringify({state:copy,themes:cards}))
@@ -88,14 +88,24 @@ function load(){
     persisted=structuredClone(state)
   }catch{report('저장한 모양을 못 읽어서 처음 값으로 열었어.')}
 }
-function draw(c,id,mouth=0,speaking=false){
+let guestTurn=0
+function draw(c,id,mouth,speaking=false){
   if(!actors.has(id))return
+  const turn=++guestTurn
+  paintGuest(c,id,mouth,speaking)
+  // 소리를 끄면 발화 신호가 없어. 처음 그림이 늦게 와도 다음 장면은 덮지 않아.
+  if(mouth===undefined)sprites.preload(id,'announce',0).then(()=>{
+    if(turn===guestTurn&&!$('broadcast').hidden&&!c.hidden)paintGuest(c,id)
+  },()=>{}) // 못 받은 동안은 인사 그림을 유지해.
+}
+function paintGuest(c,id,mouth=0,speaking=false){
   const ctx=c.getContext('2d')
   ctx.clearRect(0,0,c.width,c.height)
   sprites.draw(ctx,{id,x:c.width/2,y:c.height*.96,size:c.height*.84,pose:'announce',frame:0,time:performance.now(),mouth,speaking,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches})
 }
 function representative(){leader=team.guide(state)}
-function layout(){
+function sampleActor(){return live[0]||leader||'chief'}
+function layout({repaint=false}={}){
   if(!play)return
   const box=rect(stage),width=box.width,height=box.height,mobile=phone()
   const wasRadio=radio.contains(lastControl)
@@ -121,8 +131,16 @@ function layout(){
   const shelf=mobile?null:{x:a.x-box.x,y:a.y-box.y,width:a.width,height:a.height,blocked:!l}
   const change=next.join()!==live.join()
   if(change){
+    if(next[0]!==live[0]&&air.previewing()&&!document.querySelector('[data-starter][open]'))air.stop()
     live=next
     air?.roster?.(live)
+  }
+  if(change||repaint){
+    const who=sampleActor()
+    $('sampleName').textContent=actors.get(who).name+' · 들어 보기'
+    faces.preview(who)
+    $('pair').disabled=!live.length||!stock
+    $('pair').textContent=live.length>1?'치비 대화 듣기':'치비에게 말 걸기'
   }
   const signature=JSON.stringify([width,height,foot,size,steps,shelf,live,devicePixelRatio])
   if(scene!==signature){
@@ -134,12 +152,22 @@ function layout(){
   play.pause(office.inert)
   clock()
 }
-function sync(){
+function sync(key){
+  $('undo').disabled=!back.length
+  if(side.hidden&&key==='musicVolume')return air.update()
+  $('voices').value=state.speechVolume
+  $('current').textContent=state.speechVolume+'%'
+  $('sample').disabled=!stock||!state.voice||!state.speechVolume
+  stock?.update(state)
+  // 소리 막대만 밀 때는 무대와 꾸미기 견본을 다시 그리지 않아.
+  if(side.hidden&&key==='speechVolume'){
+    faces.update({speechVolume:state.speechVolume})
+    return air.update()
+  }
   document.documentElement.classList.toggle('dark',state.night)
   $('night').querySelector('use').setAttribute('href',state.night?'#sun':'#moon')
   $('night').title=state.night?'낮으로':'밤으로'
   $('night').setAttribute('aria-label',$('night').title)
-  $('undo').disabled=!back.length
   for(const [id,key] of Object.entries({show:'show',walk:'roam',banter:'banter',speak:'voice'}))$(id).checked=state[key]
   const places=Object.keys(state.at).filter(k=>state.at[k])
   $('placesLabel').textContent=places.length===4?'모두':places.length?places.length+'곳':'없음'
@@ -149,25 +177,18 @@ function sync(){
   $('frequency').hidden=!state.banter
   for(const b of $('sizes').children)b.setAttribute('aria-pressed',+b.dataset.size===state.size)
   for(const b of document.querySelectorAll('[data-often]'))b.setAttribute('aria-pressed',b.dataset.often===state.often)
-  $('voices').value=state.speechVolume
-  $('current').textContent=state.speechVolume+'%'
   sprites.setLook(state)
   representative()
-  layout()
-  const who=live[0]||leader||'chief'
-  $('sampleName').textContent=actors.get(who).name+' · 들어 보기'
-  faces.preview(who)
-  $('sample').disabled=!state.voice||!state.speechVolume
-  $('pair').disabled=!live.length
-  $('pair').textContent=live.length>1?'치비 대화 듣기':'치비에게 말 걸기'
-  faces.update({...state,talker:leader})
-  stock?.update(state)
+  faces.update({...state,talker:leader,voice:!!stock&&state.voice})
+  layout({repaint:true})
   tailor.update({...state,talker:leader})
   air.update()
 }
-function change(patch){
+function change(patch,whole=false){
   const key=Object.keys(patch).join()
-  if(Object.entries(patch).every(([k,v])=>JSON.stringify(v)===JSON.stringify(state[k])))return
+  // 테마를 직접 입힐 땐 이 창에서 그대로 보이는 값도 다른 창에서 바뀌었을 수 있어.
+  const chosenFields=whole?patch:undefined
+  if(Object.entries(patch).every(([k,v])=>JSON.stringify(v)===JSON.stringify(state[k])))return whole?save(undefined,chosenFields):undefined
   const steady=['speechVolume','musicVolume','power','speed','shadow','ink','cells'].includes(key)
   if(!steady||historyKey!==key||Date.now()-lastChange>450){
     back.push({state:structuredClone(state),last:live.at(-1)})
@@ -177,15 +198,17 @@ function change(patch){
   lastChange=Date.now()
   if(patch.cast)chosen=patch.cast.find(id=>!state.cast.includes(id))||patch.cast.at(-1)||''
   Object.assign(state,patch)
-  sync()
-  return save()
+  sync(key)
+  return save(undefined,chosenFields)
 }
 function controls(){
+  let closeRemoval
   function settings(open){
     if(open){
       radio.classList.remove('open')
       $('pocket').setAttribute('aria-expanded','false')
     }
+    if(!open)closeRemoval?.(false)
     side.hidden=!open
     if(open)air.hush?.()
     else if(air.previewing?.())air.stop()
@@ -211,6 +234,7 @@ function controls(){
   },true)
   window.addEventListener('keydown',e=>{
     if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return
+    if(closeRemoval){e.preventDefault();closeRemoval(true);return}
     if(!side.hidden&&document.activeElement===$('find')&&$('find').value){
       e.preventDefault()
       $('find').value=''
@@ -270,7 +294,7 @@ function controls(){
   for(const b of $('sizes').children)b.onclick=()=>change({size:+b.dataset.size})
   for(const b of document.querySelectorAll('[data-often]'))b.onclick=()=>change({often:b.dataset.often})
   $('pair').onclick=()=>{settings(false);air.chat(true)}
-  $('sample').onclick=()=>air.greet(live[0]||leader||'chief',1,'selector')
+  $('sample').onclick=()=>air.greet(sampleActor(),1,'selector')
   $('undo').onclick=()=>{
     if(!back.length)return
     if(back.length===1)$('saveLook').focus({preventScroll:true})
@@ -303,6 +327,7 @@ function controls(){
     $('title').select()
   }
   function renderThemes(){
+    closeRemoval=undefined
     const bar=$('themes')
     bar.replaceChildren()
     if(!themes.length)return
@@ -314,18 +339,28 @@ function controls(){
       const row=document.createElement('div'),b=document.createElement('button'),more=document.createElement('button')
       row.className='saved-row'
       b.textContent=theme.name
-      b.onclick=()=>{if(change(structuredClone(theme.state))!==false)report('테마를 입혔어.')}
+      b.onclick=()=>{if(change(structuredClone(theme.state),true)!==false)report('테마를 입혔어.')}
       more.setAttribute('aria-label',theme.name+' 정리')
+      more.setAttribute('aria-expanded','false')
       more.textContent='···'
       more.onclick=()=>{
-        if(row.nextElementSibling?.classList.contains('remove-theme')){row.nextElementSibling.remove();return}
+        const open=more.getAttribute('aria-expanded')==='true'
+        closeRemoval?.(false)
+        if(open)return
+        more.setAttribute('aria-expanded','true')
         const ask=document.createElement('div'),name=document.createElement('span')
         ask.className='remove-theme'
         name.textContent='이 테마만 목록에서 지울까?'
         const cancel=document.createElement('button'),drop=document.createElement('button')
         cancel.textContent='취소'
         drop.textContent='지우기'
-        cancel.onclick=()=>{ask.remove();more.focus()}
+        closeRemoval=restore=>{
+          closeRemoval=undefined
+          ask.remove()
+          more.setAttribute('aria-expanded','false')
+          if(restore)more.focus()
+        }
+        cancel.onclick=()=>closeRemoval(true)
         drop.onclick=()=>{
           try{
             const now=previous(), stamp=JSON.stringify(theme),at=now.themes.findIndex(item=>JSON.stringify(item)===stamp)
@@ -368,24 +403,81 @@ function controls(){
   renderThemes()
   window.addEventListener('click',e=>{
     const b=e.target.closest('button')
+    if(b?.hasAttribute('data-mascot-again')&&air.previewing())air.stop()
     if(b&&!b.disabled&&!b.matches('#badge,.play-actor,#voice,#next,#listen'))air.fx('click')
   },true)
+}
+async function readVoices(){
+  try{
+    const r=await fetch('./voice/index.json',{credentials:'omit',mode:'same-origin',signal:AbortSignal.timeout(12000)})
+    const data=r.ok&&await r.json()
+    if(data?.v===1&&data.clips&&Array.isArray(data.radio)&&Array.isArray(data.talks))return data
+  }catch{}
+}
+function awaitVoices(request){
+  const retry=document.createElement('button'),next=$('next'),preview=next.onclick
+  retry.className='outlined'
+  retry.textContent='목소리 목록 다시 받기'
+  $('stock').append(retry)
+  $('listen').disabled=true
+  async function receive(task,button){
+    const focused=button===document.activeElement
+    retry.disabled=next.disabled=true
+    const index=await task
+    retry.disabled=next.disabled=false
+    if(!index)report('목소리 목록을 못 받았어. 로비 소리에서 다시 받아 줘.')
+    else if(!air.connect?.(index))report('로비가 바뀌었어. 창을 다시 열어 줘.')
+    else{
+      next.onclick=preview
+      $('listen').disabled=false
+      retry.remove()
+      stock=mountStock($('stock'),index)
+      sync()
+      if(button)report('목소리를 다시 쓸 수 있어.')
+    }
+    if(focused&&document.activeElement===document.body)(button.isConnected?button:$('speak')).focus()
+  }
+  retry.onclick=next.onclick=e=>{if(!retry.disabled)receive(readVoices(),e.currentTarget)}
+  receive(request)
+}
+async function pictures(){
+  const box=$('alert')
+  office.inert=true
+  for(;;){
+    box.textContent='로비를 열고 있어.'
+    const wait=setTimeout(()=>box.hidden=false,1500)
+    try{return await createSprites()}
+    catch{
+      await new Promise(resolve=>{
+        const button=document.createElement('button')
+        button.className='outlined'
+        button.textContent='치비 그림 다시 받기'
+        button.style.cssText='pointer-events:auto;min-height:44px'
+        button.onclick=()=>{button.disabled=true;resolve()}
+        box.replaceChildren(button)
+        box.hidden=false
+        button.focus({preventScroll:true})
+      })
+    }finally{clearTimeout(wait);box.hidden=true}
+  }
 }
 async function main(){
   mountLedger($('ledger'))
   receiver=mountReceiver(radio)
   clock()
   setInterval(clock,10000)
-  const [s,index]=await Promise.all([createSprites(),fetch('./voice/index.json',{credentials:'omit',mode:'same-origin'}).then(r=>r.json())])
-  sprites=s
+  let index
+  const voices=readVoices().then(data=>index=data)
+  sprites=await pictures()
   team=createTeam(sprites.actors)
   actors=new Map(sprites.actors.map((person,i)=>[person.id,{...person,role:roles[i]}]))
   load()
   play=createPlay({canvas:$('play'),sprites,onEvent:e=>air?.react(e)})
-  air=openAir({index,state,actors,draw,crew:()=>live,play,receiver,report,modal,speechPose:(id,pic)=>sprites.speechPose?.(id,pic)||pic,choiceMouth:(id,level,speaking)=>faces?.speak(id,level,speaking)})
+  air=openAir({index:index||{clips:{}},state,actors,draw,crew:()=>live,play,receiver,report,modal,speechPose:(id,pic)=>sprites.speechPose?.(id,pic)||pic,choiceMouth:(id,level,speaking)=>faces?.speak(id,level,speaking)})
   faces=mountFaces({top:$('faces'),roster:$('roster'),sprites,change,greet:air.greet,stop:air.stop,caption:air.voiceText})
-  tailor=mountTailor($('tailor'),{sprites,change,reset:()=>change(structuredClone(first))})
-  stock=mountStock($('stock'),index)
+  tailor=mountTailor($('tailor'),{sprites,change,reset:()=>change(structuredClone(first),true)})
+  if(index)stock=mountStock($('stock'),index)
+  else awaitVoices(voices)
   attachReel($('badge'),{onTurn:()=>{const turned=$('badge').classList.toggle('turned');$('badge').setAttribute('aria-label',turned?'보관함 예시 · 대화 1, 인물 카드 0, 월드인포 0 · 앞면 보기':'사원증 뒷면 보기')},onSound:air.fx,onReturn:()=>air.reply('reel')})
   controls()
   sync()

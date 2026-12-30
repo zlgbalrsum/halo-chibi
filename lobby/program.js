@@ -71,26 +71,37 @@ function choose(options, crowd, speakers) {
 
 export function createProgram(index) {
   const groups = new Map(), played = new Map(), speakers = [], past = [], history = []
-  let turn = 0, tapped, tapTime, taps
+  let turn = 0, tapped, tapTime, taps, loaded
   const key='halo-lobby-episodes-v1'
   const lookup=new Map((index.talks||[]).map(row=>[row.id,row]))
-  const programs=new Map((index.radio||[]).map(row=>[row.id,row]))
+  const radio=(index.radio||[]).filter(row=>row.lines?.length)
+  const programs=new Map(radio.map(row=>[row.id,row]))
   function restore(){
     try{
-      const data=JSON.parse(localStorage.getItem(key)||'null')
-      if(!data)return
-      for(const [id,at] of data.seen)if(lookup.has(id)&&Number.isFinite(at)&&at>0&&at<=Date.now()){
-        const before=played.get(id)
-        if(!before||before.at<at)played.set(id,{at,turn:++turn})
+      const raw=localStorage.getItem(key)
+      if(raw===loaded)return true
+      const data=raw===null?{seen:[],radio:[]}:JSON.parse(raw)
+      if(!Array.isArray(data?.seen)||!Array.isArray(data.radio))return false
+      const now=Date.now()
+      played.clear()
+      for(const pair of data.seen){
+        if(!Array.isArray(pair))continue
+        const [id,at]=pair
+        if(lookup.has(id)&&Number.isFinite(at)&&at>0&&at<=now&&at>=now-365*24*hour)
+          played.set(id,{at,turn:++turn})
       }
       past.splice(0,past.length,...data.radio.map(id=>programs.get(id)).filter(Boolean).slice(0,32))
-    }catch{}
+      loaded=raw
+      return true
+    }catch{return false}
   }
   function save(){
     try{
       const since=Date.now()-365*24*hour
       const seen=[...played.entries()].filter(([_,x])=>x.at>=since).sort((a,b)=>a[1].turn-b[1].turn).map(([id,x])=>[id,x.at])
-      localStorage.setItem(key,JSON.stringify({seen,radio:past.map(r=>r.id)}))
+      const raw=JSON.stringify({seen,radio:past.map(r=>r.id)})
+      localStorage.setItem(key,raw)
+      loaded=raw
     }catch{}
   }
   restore()
@@ -100,19 +111,25 @@ export function createProgram(index) {
     if (!groups.has(on)) groups.set(on, [])
     groups.get(on).push(row)
   }
+  // 고르거나 불러오는 중에 취소한 편은 다음 이야기의 조건을 채우지 않아.
   function remember(row) {
-    save()
+    const writable=restore()
+    if(programs.get(row.id)===row){
+      if (past.includes(row)) past.splice(past.indexOf(row), 1)
+      past.unshift(row)
+      if (past.length > 32) past.pop()
+    }else if(lookup.get(row.id)===row){
+      played.set(row.id, { at: Date.now(), turn: ++turn })
+      speakers.unshift(row.who)
+      if (speakers.length > 4) speakers.pop()
+    }else return
+    if(writable)save()
     history.unshift(row.id)
     if (history.length > 12) history.pop()
-    return row
   }
   function bulletin() {
-    const row = broadcast(index.radio ?? [], past, new Date())
-    if (!row) return null
-    if (past.includes(row)) past.splice(past.indexOf(row), 1)
-    past.unshift(row)
-    if (past.length > 32) past.pop()
-    return remember(row)
+    restore()
+    return broadcast(radio, past, new Date()) ?? null
   }
   function chat(ids, kind = 'auto', id, other, gone = 0) {
     const stage = new Set(ids), pair = kind === 'pair'
@@ -120,6 +137,7 @@ export function createProgram(index) {
     if (!stage.size || !groups.has(on) || (id != null && !stage.has(id))) return null
     if (on === 'bump' && (!stage.has(other) || id == null || id === other)) return null
     if (pair && id != null && id === other) return null
+    restore()
     const at = new Date(), now = at.getTime(), matches = calendar(at, index.days)
     if (on === 'tap') {
       taps = id === tapped && now - tapTime < 3000 ? taps + 1 : 1
@@ -155,11 +173,7 @@ export function createProgram(index) {
       const most = Math.max(...options.map(row => row.when?.taps ?? 1))
       options = options.filter(row => (row.when?.taps ?? 1) === most)
     }
-    const row = choose(options, stage.size, speakers)
-    played.set(row.id, { at: now, turn: ++turn })
-    speakers.unshift(row.who)
-    if (speakers.length > 4) speakers.pop()
-    return remember(row)
+    return choose(options, stage.size, speakers)
   }
-  return { bulletin, chat, recent: () => history.slice() }
+  return { bulletin, chat, remember, recent: () => history.slice() }
 }

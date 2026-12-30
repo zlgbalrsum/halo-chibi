@@ -351,10 +351,18 @@ function liftJoints(entry) {
 function flutter() {
   const board = document.createElement('canvas')
   const ctx = board.getContext('2d',{willReadFrequently:true})
-  function shift(part,pad,tick) {
+  function shift(part,pad,tick,mat) {
     const { x0,y0,w,h,index,weights,dx,dy,light } = part
-    const patch = ctx.getImageData(pad+x0,pad+y0,w,h)
-    const source = patch.data, target = part.buffer ||= ctx.createImageData(w,h)
+    // 같은 밑그림의 같은 조각은 한 번만 읽어. 움직임이 달라질 때만 새로 계산해.
+    const source = mat?.patch || ctx.getImageData(pad+x0,pad+y0,w,h).data
+    if (mat) mat.patch = source
+    const target = part.buffer ||= ctx.createImageData(w,h)
+    if (mat && part.last === source && part.tick === tick) {
+      ctx.putImageData(target,pad+x0,pad+y0)
+      return
+    }
+    part.last = mat ? source : null
+    part.tick = tick
     const result = target.data
     result.set(source)
     for (let k=0; k<index.length; k++) {
@@ -377,8 +385,9 @@ function flutter() {
     ctx.clearRect(0,0,side,side)
     if (mat.paper) ctx.drawImage(mat.paper,0,0)
     ctx.drawImage(face,pad,pad)
-    if (tail && entry.t) shift(art.tail ||= movingPart(entry,'tail'),pad,tail)
-    if (halo) shift(art.halo ||= movingPart(entry,'halo'),pad,halo)
+    const fixed = !lift && face === art.base && !(entry.t && entry.o) ? mat : null
+    if (tail && entry.t) shift(art.tail ||= movingPart(entry,'tail'),pad,tail,fixed)
+    if (halo) shift(art.halo ||= movingPart(entry,'halo'),pad,halo,fixed)
     if (lift) {
       const limbs = art.limbs ||= liftJoints(entry)
       if (tail && limbs.tip) shift(limbs.tip,pad,tail)
