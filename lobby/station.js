@@ -14,7 +14,7 @@ const roles=['천국 대표','감사국 국장','경비부 부장','전산정보
 const lineup=['elder','audit','chief','minister','secretary']
 const first={...lookDefaults,guide:'turns',plain:false,press:'same',cast:lineup,
   show:true,roam:true,banter:true,often:'mid',size:2,at:{tip:true,listen:true,empty:true,answer:true},
-  voice:true,song:false,listen:true,musicVolume:50,speechVolume:50,night:false}
+  voice:true,song:true,listen:true,musicVolume:50,speechVolume:50,night:false}
 const model='halo-lobby-v1'
 const back=[]
 let rotation=0, chosen=''
@@ -182,6 +182,7 @@ function controls(){
   })
   for(const key of ['listen','voice','song'])$(key).onclick=()=>{
     if(key==='listen')report(state.listen?'사내방송을 껐어.':!state.voice||state.speechVolume===0?'말소리가 꺼져 있어. 방송은 자막으로 보여 줄게.':'사내방송을 켰어. 첫 방송을 시작할게.')
+    if(key==='song'&&state.song&&state.musicVolume>0&&!air.running()){air.playMusic();return}
     if(key==='song'&&!state.song&&state.musicVolume===0)report('배경 음악 막대를 오른쪽으로 밀어 줘.')
     change({[key]:!state[key]})
   }

@@ -88,7 +88,7 @@ export function createTune() {
     }
     level = clamp(volume)
     if (!session) {
-      if (hidden() || navigator.userActivation?.isActive === false) return false
+      if (hidden()) return false
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)()
         const output = ctx.createGain()
@@ -123,6 +123,7 @@ export function createTune() {
   window.addEventListener('pageshow', back)
   return {
     enable,
+    running: () => !!session?.source && session.ctx.state === 'running',
     volume(n) { level = clamp(n); adjust() },
     duck(on) { quiet = !!on; adjust() },
     destroy

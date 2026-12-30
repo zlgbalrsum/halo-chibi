@@ -12,13 +12,13 @@ const delay=ms=>new Promise(ok=>setTimeout(ok,ms))
 export function openAir({index,state,actors,draw,crew,play,receiver,report,modal}){
   const sound=createSound(index),program=createProgram(index),fx=createFX(),tune=createTune()
   let seq=0,kind='',speaker='',frame=0,radioDue=0,chatDue=0,wake=false
-  let musicOn=false,prev,cache='',touched=0
+  let musicAttempt=0,prev,cache='',touched=0
   const greetings=new Set()
   const audible=()=>state.voice&&state.speechVolume>0
   function refresh(){
     receiver.update({...state,playing:kind==='radio'})
   }
-  function arm(){
+  function arm(e){
     if(document.hidden)return
     fx.unlock()
     sound.unlock().then(ok=>{
@@ -28,7 +28,7 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
         chatDue=Date.now()+26000
       }
     })
-    if(state.song&&!musicOn&&state.musicVolume>0)music(true)
+    if(state.song&&state.musicVolume>0&&!tune.running()&&!e?.target?.closest?.('#song')&&navigator.userActivation?.isActive!==false)music(true,true)
   }
   for(const name of ['pointerdown','pointerup','click','keydown'])window.addEventListener(name,arm,true)
   function voiceText(id,n=1){return index.clips[greetKey(id,n)]?.text||''}
@@ -168,16 +168,18 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
     const key=({tap:'press',lift:'lift',let:'fall',shake:'shake',land:'put',perch:'wow',hop:'hop',bump:'surprise',sleep:'sleepy'})[event]
     if(key&&!kind)return start([{who:id,key:key+'/'+id+'/'+pick(3)}],'fx')
   }
-  async function music(on){
-    musicOn=on
+  async function music(on,automatic=false){
+    const ticket=++musicAttempt
     const ok=await tune.enable(on,state.musicVolume/100)
-    if(!ok&&state.song&&musicOn){musicOn=false;report('음악 단추를 한 번 더 눌러 줘.')}
+    if(ticket!==musicAttempt)return
+    if(!ok&&state.song&&!automatic)report('음악 단추를 한 번 더 눌러 줘.')
   }
   function update(){
     const volume=audible()?state.speechVolume/100:0
     sound.volume(volume)
     fx.volume(state.voice?volume*.4:0)
     tune.volume(state.musicVolume/100)
+    if(!prev&&state.song&&state.musicVolume>0)music(true,true)
     if(prev){
       if(state.often!==prev.often||state.banter!==prev.banter)chatDue=Date.now()+15000
       if((!state.voice&&prev.voice)||(!state.speechVolume&&prev.speechVolume))stop()
@@ -186,7 +188,7 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
         if(state.listen&&!document.hidden)radio()
         else if(kind==='radio')stop()
       }
-      if(state.song!==prev.song||state.song&&state.musicVolume>0&&!prev.musicVolume)music(state.song)
+      if(state.song!==prev.song||state.song&&(!state.musicVolume||!prev.musicVolume))music(state.song&&state.musicVolume>0)
       if((state.show!==prev.show||state.roam!==prev.roam||state.cast!==prev.cast)&&kind!=='radio')stop()
     }
     prev={...state}
@@ -211,5 +213,5 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
   setInterval(tick,1000)
   $('next').onclick=preview
   $('broadcast').onclick=stop
-  return {greet,stop,react,update,voiceText,chat,fx:fx.play,arm}
+  return {greet,stop,react,update,voiceText,chat,fx:fx.play,arm,running:tune.running,playMusic:()=>music(true)}
 }
