@@ -1,0 +1,157 @@
+/* 카드 폭을 기준으로 인쇄와 부속을 함께 줄여. */
+#badge {
+  display: block;
+  container-type: inline-size;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6.6% / 4.7%;
+  appearance: none;
+  background: transparent;
+  color: #0d4978;
+  box-shadow: none;
+  overflow: visible;
+  font: inherit;
+  line-height: 1;
+  text-align: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  transform-origin: top center;
+  transform: rotate(4deg);
+  transition: none;
+}
+#badge:active { cursor: grabbing }
+#badge:focus-visible { outline: 2px solid #247bab; outline-offset: 4px }
+#badge * { box-sizing: border-box; pointer-events: none }
+#badge .flip, #badge .face { position: absolute; inset: 0; border-radius: inherit }
+#badge .flip {
+  display: block;
+  transform-style: preserve-3d;
+  transform: perspective(340cqw) rotateY(0);
+  box-shadow: 0 0 0 .55cqw #c4cfdb, 1.2cqw 1.3cqw 0 .5cqw #b0bbc8, 2.4cqw 5cqw 9cqw #13283e24;
+}
+#badge.turned .flip { transform: perspective(340cqw) rotateY(180deg) }
+#badge .face {
+  display: grid;
+  grid-template-rows: 20% 63% 17%;
+  overflow: hidden;
+  background: #fff;
+  backface-visibility: hidden;
+}
+#badge .face::before {
+  content: "";
+  position: absolute;
+  inset: 20% 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 320' preserveAspectRatio='none' fill='none' stroke='%23b0cde2' stroke-width='.56'%3E%3Cpath id='a' d='M-16 89C58 26 163 319 286 153M-16 94C58 33 163 315 286 160M-16 99C58 40 163 311 286 167M-16 104C58 47 163 307 286 174M-16 109C58 54 163 303 286 181M-16 114C58 61 163 299 286 188M-16 119C58 68 163 295 286 195M-16 124C58 75 163 291 286 202M-16 129C58 82 163 287 286 209M-16 134C58 89 163 283 286 216M-16 139C58 96 163 279 286 223M-16 144C58 103 163 275 286 230M-16 149C58 110 163 271 286 237M-16 154C58 117 163 267 286 244M-16 159C58 124 163 263 286 251M-16 164C58 131 163 259 286 258M-16 169C58 138 163 255 286 265M-16 174C58 145 163 251 286 272M-16 179C58 152 163 247 286 279M-16 184C58 159 163 243 286 286M-16 189C58 166 163 239 286 293M-16 194C58 173 163 235 286 300'/%3E%3Cuse href='%23a' transform='translate(270 0) scale(-1 1)'/%3E%3C/svg%3E") 50% / 100% 100%;
+  mask-image: linear-gradient(90deg, #000, transparent 44% 56%, #000);
+}
+#badge .bar {
+  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  background: linear-gradient(90deg, #b32f2c, #0d4978);
+  padding-bottom: 4.1cqw;
+  color: #fff;
+  font-size: 5.7cqw;
+  font-weight: 700;
+  letter-spacing: .015em;
+  white-space: nowrap;
+}
+#badge .bar::before {
+  content: "";
+  position: absolute;
+  width: 24%;
+  height: 14%;
+  left: 38%;
+  top: 32%;
+  border-radius: 9cqw;
+  background: #e5ecf2;
+  box-shadow: inset 0 .55cqw .75cqw #384659b8, 0 .2cqw .45cqw #fff9;
+}
+#badge .bar i { position: absolute; top: 31%; left: 7%; font-size: 4.2cqw; font-weight: 400; font-style: normal; letter-spacing: -.07em }
+#badge .bar svg { position: absolute; top: 25%; right: 7%; width: 9%; height: 27%; fill: none; color: #fff; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+#badge .seal { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly }
+#badge .seal img { display: block; width: 53%; height: auto; aspect-ratio: 1 }
+#badge .seal b {
+  width: 49%;
+  aspect-ratio: 327 / 70;
+  font-size: 0;
+  background: url(office.svg) center top / 100% auto no-repeat;
+}
+#badge .seal em {
+  position: absolute;
+  bottom: 22%;
+  right: 6%;
+  width: 12.6%;
+  aspect-ratio: 1;
+  transform: rotate(-19deg);
+  font-size: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23b32f2c'%3E%3Ccircle cx='24' cy='24' r='22' stroke-width='2'/%3E %3Ccircle cx='24' cy='24' r='18' stroke-dasharray='1.4 2.4' stroke-width='3'/%3E %3Cpath d='M12 23H36M13 26H35M15 30H33M19 34H29' stroke-width='1.6'/%3E %3Cpath d='M24 9Q25 16 32 17Q25 18 24 25Q23 18 16 17Q23 16 24 9Z' stroke='none' fill='%23b32f2c'/%3E %3C/svg%3E") center / contain no-repeat;
+}
+#badge .bottom {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: 7%;
+  border-top: max(.33cqw, .5px) solid #bed5e7;
+  font-size: 6.5cqw;
+  letter-spacing: -.065em;
+  white-space: nowrap;
+}
+#badge .bottom i {
+  width: 48%;
+  height: 45%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 106 24' preserveAspectRatio='none'%3E%3Cg stroke='%23111'%3E %3Cpath d='M1 0V24M4 0V24M11 0V24M16 0V24M22 0V24M26 0V24M32 0V24M37 0V24M44 0V24M52 0V24M56 0V24M60 0V24M66 0V24M69 0V24M77 0V24M84 0V24M90 0V24M94 0V24M102 0V24M105 0V24'/%3E %3Cpath stroke-width='2' d='M14 0V24M24 0V24M34 0V24M47 0V24M54 0V24M63 0V24M80 0V24M87 0V24M96 0V24'/%3E %3Cpath stroke-width='3.5' d='M8 0V24M19 0V24M29 0V24M41 0V24M73 0V24M99 0V24'/%3E %3C/g%3E %3C/svg%3E") center / 100% 100% no-repeat;
+}
+#badge .reverse { transform: rotateY(180deg); grid-template-rows: 20% 56% 11% 13%; justify-items: center }
+#badge .reverse .bar { width: 100% }
+#badge #portrait { position: relative; align-self: center; width: 77%; height: auto }
+#badge #owner { position: relative; font-size: 9cqw; align-self: center; letter-spacing: -.05em }
+#badge #role { position: relative; font-size: 5.7cqw; padding-top: 1.7cqw; font-weight: 700; letter-spacing: -.03em }
+
+/* 줄의 끝과 봉제선은 고리와 맞물려 있어. */
+#badge .strap {
+  position: absolute;
+  left: 50%;
+  bottom: 118%;
+  width: 15.3%;
+  height: calc(100% + var(--pull, 0px));
+  transform: translateX(-50%) rotate(-4deg);
+  transform-origin: bottom center;
+  border-radius: 0 0 2.4cqw 2.4cqw;
+  background:
+    linear-gradient(90deg, #0a1021, transparent 7%, #060d1d33 15%, transparent 54%, #060b18 100%),
+    repeating-linear-gradient(168deg, #abc2d61c 0 .36cqw, transparent .36cqw .73cqw),
+    linear-gradient(#0a1021, #19263e 94%, #0b1628);
+  box-shadow: .9cqw 1cqw 2cqw #111c3233;
+}
+#badge .strap::after {
+  content: "";
+  position: absolute;
+  inset: auto 10% 2.7cqw;
+  height: 15cqw;
+  border: .35cqw dashed #9eabc155;
+  background: linear-gradient(to bottom left, transparent 49%, #9eabc155 50%, transparent 51%),
+    linear-gradient(to bottom right, transparent 49%, #9eabc155 50%, transparent 51%);
+}
+#badge .clip {
+  position: absolute;
+  left: 50%;
+  bottom: 90%;
+  width: 24.6%;
+  aspect-ratio: 68 / 124;
+  transform: translateX(-50%) rotate(-2.4deg);
+  transform-origin: bottom center;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 124' %3E%3Cdefs%3E%3ClinearGradient id='s' x1='0%25' x2='100%25' y2='12%25'%3E %3Cstop stop-color='%23333846'/%3E %3Cstop offset='10%25' stop-color='%23bcc0cb'/%3E %3Cstop offset='16%25' stop-color='%23fff'/%3E %3Cstop offset='28%25' stop-color='%239c9fa6'/%3E %3Cstop offset='39%25' stop-color='%23545968'/%3E %3Cstop offset='48%25' stop-color='%239c9fa6'/%3E %3Cstop offset='62%25' stop-color='%23fff'/%3E %3Cstop offset='68%25' stop-color='%23bcc0cb'/%3E %3Cstop offset='82%25' stop-color='%23545968'/%3E %3Cstop offset='90%25' stop-color='%239c9fa6'/%3E %3Cstop offset='100%25' stop-color='%23333846'/%3E %3C/linearGradient%3E%3C/defs%3E%3Cg fill='url(%23s)' stroke='%2330313e' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath fill-rule='evenodd' d='M9 2H59Q67 2 65 11C63 26 52 40 34 40S5 26 3 11Q1 2 9 2ZM11 8Q8 8 9 12C12 26 21 34 34 34S56 26 59 12Q60 8 57 8Z'/%3E %3Cpath d='M30 27H38V51H30Z'/%3E %3Crect x='21' y='33' width='26' height='11' rx='4'/%3E %3Crect x='23' y='46' width='22' height='7' rx='2'/%3E %3Cpath d='M5 13Q9 29 20 34M48 34Q59 29 63 13M23 35H45M26 48H41' fill='none' stroke='%23fff' stroke-width='.85'/%3E %3Cpath d='M21 70L29 72L23 98L16 97Z'/%3E %3Cpath d='M40 67L55 64Q59 64 59 70L58 73L41 75Z'/%3E %3Cpath d='M25 52H43L54 95C59 117 37 130 22 117L19 113H31C42 115 48 107 45 96L40 78C38 72 32 71 28 78L20 76Z'/%3E %3Cpath d='M16 98L23 99L26 107H17Z'/%3E %3Ccircle cx='34' cy='62' r='3.1'/%3E %3Cpath d='M42 55L52 96Q55 109 46 116M22 78L19 94' fill='none' stroke='%23fff' stroke-width='.85'/%3E %3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #badge .flip { transition: transform .48s cubic-bezier(.42, .04, .34, 1) }
+}

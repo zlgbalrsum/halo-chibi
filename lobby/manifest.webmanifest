@@ -1,0 +1,22 @@
+{
+  "name": "H.A.L.O · 천지합동청 로비",
+  "short_name": "치비 로비",
+  "lang": "ko",
+  "display": "standalone",
+  "start_url": "./",
+  "scope": "./",
+  "background_color": "#e5ebf1",
+  "theme_color": "#e5ebf1",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

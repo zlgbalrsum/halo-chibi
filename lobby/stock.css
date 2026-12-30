@@ -1,0 +1,60 @@
+#stock {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px 8px;
+  border-top:1px solid var(--soft);
+  padding:15px 0 12px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+#stock .stock-heading { color:var(--navy) }
+#stock .stock-amount {
+  color:var(--navy);
+  font-size:.88em;
+  font-variant-numeric:tabular-nums;
+  margin-inline-start:auto;
+}
+#stock p { flex:1 0 100%; font-size:.9em; color:var(--muted) }
+#stock[data-stock=error] .stock-note { color:var(--red) }
+#stock .stock-progress {
+  display:block;
+  width:100%;
+  height:8px;
+  border:0;
+  background:var(--back);
+  border-radius:12px;
+  accent-color:var(--blue);
+  overflow:hidden;
+}
+#stock .stock-progress::-webkit-progress-bar { background:var(--back) }
+#stock .stock-progress::-webkit-progress-value { background:var(--blue); border-radius:12px }
+#stock .stock-progress::-moz-progress-bar { background:var(--blue); border-radius:12px }
+#stock .stock-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  width:100%;
+  margin-top:4px;
+  scroll-margin-block:8px;
+}
+#stock .stock-actions:empty { display:none }
+#stock button {
+  flex:1 1 auto;
+  min-height:44px;
+  padding:6px 10px;
+  font-weight:bold;
+  font-size:.93em;
+  border:1px solid var(--soft);
+  background:var(--back);
+  color:var(--ink);
+}
+#stock button:hover { border-color:var(--blue) }
+#stock button:is([data-stock-act=now],[data-stock-act=confirm]) {
+  color:var(--navy);
+  background:var(--lit);
+  border-color:var(--navy);
+}
+#stock button[data-stock-act=erase] { flex-basis:100%; background:var(--card) }
+#stock button[data-stock-act=confirm-erase] { color:var(--red); border-color:var(--red) }

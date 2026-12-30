@@ -1,0 +1,123 @@
+#ledger {
+  container: ledger / inline-size;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  color: var(--muted);
+  font: 16px/1.2 Paper, "Malgun Gothic", sans-serif;
+  letter-spacing: -.05em;
+  word-spacing: .09em;
+  --ld-edge: 1.5px solid var(--line);
+  --ld-star: light-dark(#ff9186, var(--red));
+}
+#ledger svg { display: block; width: 16px; height: 16px; flex: none; }
+#ledger svg:not([stroke]) { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+#ledger svg:not([stroke-width]) { stroke-width: 1.9; }
+#ledger .ld-folder { width: 46px; height: auto; color: var(--ink); }
+
+#ledger .ld-tabs { position: relative; display: flex; gap: 6px; height: 29px; padding-inline: 14px; }
+#ledger .ld-tabs::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px -1px;
+  border-bottom: var(--ld-edge);
+}
+#ledger .ld-tabs span {
+  display: grid;
+  place-items: center;
+  padding: 1px 10px 0;
+  border: 1.5px solid var(--soft);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: var(--back);
+}
+#ledger .ld-tabs span:first-child {
+  position: relative;
+  z-index: 1;
+  border-color: var(--line);
+  margin-bottom: -2px;
+  padding-bottom: 2px;
+  box-shadow: inset 0 2px var(--blue);
+  background: var(--card);
+  color: var(--navy);
+}
+#ledger .ld-sheet {
+  padding-bottom: 18px;
+  background: var(--card);
+  border: var(--ld-edge);
+  border-radius: 14px;
+  box-shadow: 4px 4px var(--line), 0 8px 24px #14243a14;
+}
+#ledger :is(.ld-bar,.ld-sort,.ld-tools,.ld-find,.ld-new,.ld-entry) {
+  display: flex;
+  align-items: center;
+}
+#ledger .ld-bar {
+  height: 52px;
+  gap: 4px;
+  padding: 0 4px 0 18px;
+  border-bottom: var(--ld-edge);
+  color: var(--navy);
+}
+#ledger .ld-bar .ld-folder { width: 36px; margin-left: -4px; }
+#ledger .ld-bar strong { font-size: 20px; letter-spacing: -.05em; word-spacing: .075em; }
+#ledger :is(.ld-total,.ld-group) { font-size: 13px; color: var(--muted); }
+#ledger .ld-total { letter-spacing: -.05em; word-spacing: .14em; }
+#ledger .ld-group { margin-inline: 6px 10px; }
+#ledger .ld-sort { gap: 4px; }
+#ledger .ld-sort svg:last-child { width: 14px; height: 14px; margin-left: 2px; }
+#ledger .ld-rule {
+  flex: 1;
+  margin: 0 4px 0 16px;
+  height: 13px;
+  background: repeating-linear-gradient(0deg,currentColor 0 1.2px, transparent 1.2px 5.9px);
+}
+#ledger .ld-window { width: 30px; height: 22px; }
+#ledger .ld-tools { margin: 18px; gap: 8px; }
+#ledger .ld-find {
+  flex: 1;
+  gap: 8px;
+  height: 30px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  background: var(--back);
+}
+#ledger .ld-new {
+  gap: 6px;
+  width: 84px;
+  height: 28px;
+  margin-bottom: 2px;
+  justify-content: center;
+  background: light-dark(var(--navy), #104a79);
+  color: white;
+  border: 1.5px solid #0a3357;
+  border-radius: 10px;
+  box-shadow: 0 2px var(--line);
+}
+#ledger .ld-entry { padding: 0 18px; height: 52px; background: var(--lit); }
+#ledger .ld-entry b { margin: 0 auto 0 18px; font-size: 17.28px; color: var(--ink); letter-spacing: -.05em; }
+#ledger .ld-entry span { font-size: 13px; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+#ledger .ld-entry svg:last-child { margin: 0 5px 0 9px; width: 20px; height: 20px; }
+
+/* 옆판이 열리면 묶기와 창 모양만 남겨. */
+@container ledger (width < 550px) {
+  #ledger .ld-bar > :is(.ld-folder,strong,.ld-total) { display: none; }
+  #ledger .ld-rule { background: none; }
+}
+@container ledger (width < 350px) {
+  #ledger .ld-tabs { height: 27px; font-size: 14px; }
+  #ledger .ld-tabs span { flex: 1; padding-inline: 4px; }
+  #ledger .ld-sheet { padding-bottom: 12px; box-shadow: 3px 3px var(--line); }
+  #ledger .ld-bar { height: 41px; padding-left: 7px; }
+  #ledger .ld-tools { margin: 12px; gap: 6px; }
+  #ledger .ld-find { padding-inline: 8px; gap: 5px; font-size: 13px; }
+  #ledger .ld-new { width: 76px; gap: 4px; font-size: 14px; }
+  #ledger .ld-entry { height: 44px; padding-inline: 12px; }
+  #ledger .ld-entry b { margin-left: 12px; font-size: 16px; }
+  #ledger .ld-entry .ld-folder { width: 39px; }
+}
+@container ledger (width < 270px) {
+  #ledger .ld-find, #ledger .ld-new { font-size: 12px; }
+  #ledger .ld-find svg, #ledger .ld-new svg { display: none; }
+  #ledger .ld-new { width: 57px; }
+}
