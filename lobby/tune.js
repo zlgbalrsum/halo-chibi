@@ -19,7 +19,7 @@ async function readMusic(ctx, controller) {
 }
 
 export function createTune() {
-  let session, destroyed = false, away = false
+  let session, destroyed = false, away = false, badFile = false
   let level = 0.32, quiet = false
   const hidden = () => away || document.hidden
 
@@ -55,9 +55,10 @@ export function createTune() {
       if (hidden()) return true
       if (s.ctx.state !== 'running') throw new Error()
       if (!s.source) {
-        const buffer = await (s.loading ??= readMusic(s.ctx, s.controller))
+        const buffer = await (s.loading ??= readMusic(s.ctx, s.controller).catch(()=>null))
         if (session !== s) return false
-        if (!buffer || buffer.duration < loopEnd) throw new Error()
+        if (!buffer || buffer.duration < loopEnd) { badFile=true; throw new Error() }
+        badFile=false
         if (hidden()) return true
         if (!s.source) {
           const node = s.ctx.createBufferSource()
@@ -123,6 +124,7 @@ export function createTune() {
   window.addEventListener('pageshow', back)
   return {
     enable,
+    failed: () => badFile,
     running: () => !!session?.source && session.ctx.state === 'running',
     volume(n) { level = clamp(n); adjust() },
     duck(on) { quiet = !!on; adjust() },

@@ -13,22 +13,41 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
   const sound=createSound(index),program=createProgram(index),fx=createFX(),tune=createTune()
   let seq=0,kind='',speaker='',frame=0,radioDue=0,chatDue=0,wake=false
   let musicAttempt=0,prev,cache='',touched=0
-  const greetings=new Set()
+  const greetings=new Set(), recent=new Map()
+  let lastBack=0, goneAt=0, introDue=0, lastVisit=0, introKey='', introDays=0
+  const stamps='halo-lobby-visits-v1'
+  function remember(){
+    try{localStorage.setItem(stamps,JSON.stringify({visit:Date.now(),hello:lastVisit}))}catch{}
+  }
+  function enter(){
+    const now=Date.now()
+    let saved
+    try{saved=JSON.parse(localStorage.getItem(stamps)||'null')}catch{}
+    lastVisit=Number(saved?.hello)||0
+    introDays=saved?.visit?Math.max(0,(now-saved.visit)/86400000):0
+    introKey=introDays>=3?'away':now-lastVisit>=14400000?'arrive':''
+    remember()
+  }
+  enter()
   const audible=()=>state.voice&&state.speechVolume>0
   function refresh(){
     receiver.update({...state,playing:kind==='radio'})
   }
-  function arm(e){
-    if(document.hidden)return
-    fx.unlock()
-    sound.unlock().then(ok=>{
+  function awaken(automatic){
+    sound.unlock(automatic).then(ok=>{
       if(ok&&!wake){
         wake=true
         if(!radioDue)radioDue=Date.now()+12000
         chatDue=Date.now()+26000
+        if(introKey)introDue=Date.now()+1500
       }
     })
-    if(state.song&&state.musicVolume>0&&!tune.running()&&!e?.target?.closest?.('#song')&&navigator.userActivation?.isActive!==false)music(true,true)
+  }
+  function arm(e){
+    if(document.hidden)return
+    fx.unlock()
+    awaken(false)
+    if(state.song&&!tune.failed()&&state.musicVolume>0&&!tune.running()&&!e?.target?.closest?.('#song')&&navigator.userActivation?.isActive!==false)music(true,true)
   }
   for(const name of ['pointerdown','pointerup','click','keydown'])window.addEventListener(name,arm,true)
   function voiceText(id,n=1){return index.clips[greetKey(id,n)]?.text||''}
@@ -37,6 +56,7 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
     sound.stop()
     tune.duck(false)
     if(speaker)play.mouth(speaker,0)
+    if(kind==='radio')for(const who of crew())play.react(who,null)
     speaker=''
     cancelAnimationFrame(frame)
     $('broadcast').hidden=$('bubble').hidden=true
@@ -87,6 +107,7 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
       speaker=line.who
       const id=speaker,clip=index.clips[line.key]
       let length=clip?clip.duration*1000:clamp((line.text?.length||0)*108,1400,5400)
+      if(from==='radio')for(const who of crew())play.react(who,who===id?'announce':'listen',length+700)
       if(from!=='radio'&&from!=='selector'&&line.text&&crew().includes(id)){
         play.react(id,line.pic||'hello',length+380)
       }
@@ -99,9 +120,10 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
           onStart(){if(token===seq){$('office').dataset.saying=id}},
           onMeter(v){
             if(seq!==token)return
+            if(from!=='selector'&&state.parts.talk)play.mouth(id,v)
             if(from==='radio'&&!$('guest').hidden){
               if(performance.now()-last>40){draw($('guest'),id,v);last=performance.now()}
-            }else if(from!=='selector'&&state.parts.talk)play.mouth(id,v)
+            }
           }
         })
         if(seq!==token)return
@@ -150,7 +172,7 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
   }
   function react({id,other,kind:event}){
     if(event==='land'||event==='hop')fx.play(event)
-    if(kind==='radio'||(modal()&&event!=='tap')||document.hidden)return
+    if(kind==='radio'||document.hidden||$('office').inert||document.querySelector('dialog[open]'))return
     const now=Date.now()
     if(event==='tap'&&!greetings.has(id)){
       greetings.add(id)
@@ -160,7 +182,8 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
     if(event==='tap'&&!state.banter)return greet(id,1,'greet')
     if(event==='sleep'&&(kind||!state.banter))return
     if(event==='hop'&&now-touched<170)return
-    if((event==='perch'||event==='land'||event==='let')&&kind==='gesture')return
+    if(event==='let'&&kind==='gesture')return
+    if((event==='perch'||event==='land')&&kind==='gesture'&&now-touched<1400)return
     touched=now
     const action=event==='perch'?'carry':event
     const row=state.banter&&program.chat(crew(),action,event==='bump'?other:id,event==='bump'?id:other)
@@ -168,10 +191,26 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
     const key=({tap:'press',lift:'lift',let:'fall',shake:'shake',land:'put',perch:'wow',hop:'hop',bump:'surprise',sleep:'sleepy'})[event]
     if(key&&!kind)return start([{who:id,key:key+'/'+id+'/'+pick(3)}],'fx')
   }
+  function reply(action){
+    const now=Date.now()
+    if(!wake||kind||!crew().length||!state.banter||document.hidden||modal()||!audible())return false
+    const category=action==='louder'?'quieter':action
+    if(now-(recent.get(category)||0)<16000)return false
+    const row=program.chat(crew(),action,undefined,undefined,introDays)
+    if(!row)return false
+    recent.set(category,now)
+    start(row.lines,'talk')
+    return true
+  }
+  function effect(name){
+    fx.play(name)
+    if(name==='release')reply('reel')
+  }
   async function music(on,automatic=false){
     const ticket=++musicAttempt
     const ok=await tune.enable(on,state.musicVolume/100)
     if(ticket!==musicAttempt)return
+    if(on&&ok&&!wake&&audible())awaken(true)
     if(!ok&&state.song&&!automatic)report('음악 단추를 한 번 더 눌러 줘.')
   }
   function update(){
@@ -203,15 +242,26 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
       if(!kind||now-radioDue>12000)radio()
       return
     }
+    if(introKey&&introDue&&now>=introDue){
+      const first=introKey
+      introKey=''
+      if(!kind&&(reply(first)||(first==='away'&&reply('arrive')))){lastVisit=now;remember();return}
+    }
     if(now>=chatDue&&!kind&&state.banter&&crew().length&&state.show&&state.roam){
       chatDue=now+({low:130,mid:65,high:23}[state.often]||65)*1000+pick(12000)
       chat(false)
     }
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else tick()})
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){goneAt=Date.now();remember();stop();return}
+    const now=Date.now()
+    if(goneAt&&now-goneAt>=300000&&now-lastBack>1800000&&reply('back'))lastBack=now
+    goneAt=0
+    tick()
+  })
   window.addEventListener('pagehide',stop)
   setInterval(tick,1000)
   $('next').onclick=preview
   $('broadcast').onclick=stop
-  return {greet,stop,react,update,voiceText,chat,fx:fx.play,arm,running:tune.running,playMusic:()=>music(true)}
+  return {greet,stop,react,update,voiceText,chat,fx:effect,arm,reply,running:tune.running,playMusic:()=>music(true)}
 }

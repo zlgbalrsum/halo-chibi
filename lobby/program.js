@@ -23,10 +23,19 @@ function calendar(at, days) {
     && (!when.day || any(when.day, special))
 }
 
+// 본앱의 가상 청사 날씨를 써. 실제 위치나 기기 밖의 날씨는 읽지 않아.
+export function officeSky(at) {
+  const month=at.getMonth()+1
+  const season=month>=6&&month<=9?['heat','storm','rain']:month===12||month<=2?['cold','snow','snow']:['wind','fog','dust']
+  const sky=['clear','cloud','rain','wind','fog','clear','cloud',...season]
+  const days=Date.UTC(at.getFullYear(),month-1,at.getDate())/86400000
+  return sky[Math.abs(days*7+Math.floor(at.getHours()/3)*3)%sky.length]
+}
+
 // 편성부터 고르면 분실물 방송이 많아도 시보와 요일 방송이 묻히지 않아.
 function broadcast(radio, past, at) {
   const slots = {
-    week: at.getDay() || 7, hour: at.getHours(), date: at.getDate(), office: 'any', lost: 'any'
+    week: at.getDay() || 7, hour: at.getHours(), date: at.getDate(), weather:officeSky(at), office: 'any', lost: 'any'
   }
   if (at.getMonth() === 9 && at.getDate() === 31) slots.halloween = 'any'
   const eligible = radio.filter(row => Object.hasOwn(slots, row.kind) && String(row.slot) === String(slots[row.kind]))
@@ -82,7 +91,7 @@ export function createProgram(index) {
     if (past.length > 32) past.pop()
     return remember(row)
   }
-  function chat(ids, kind = 'auto', id, other) {
+  function chat(ids, kind = 'auto', id, other, gone = 0) {
     const stage = new Set(ids), pair = kind === 'pair'
     const on = trigger[kind] ?? kind
     if (!stage.size || !groups.has(on) || (id != null && !stage.has(id))) return null
@@ -101,6 +110,7 @@ export function createProgram(index) {
       if (pair && (who.length !== 2 || (other != null && !who.includes(other)))) return false
       if (id != null && (on === 'auto' ? !who.includes(id) : row.lines[0].who !== id)) return false
       if (on === 'bump' && who[1] !== other) return false
+      if (on === 'away' && gone < (when.gone ?? 3)) return false
       if (on === 'tap' && (when.taps ?? 1) > taps) return false
       if (!matches(when)) return false
       if (row.after) {

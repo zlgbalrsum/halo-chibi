@@ -1,5 +1,6 @@
 // 읽는 중인 파일도 공유해. 먼저 쓴 것부터 비워서 오래 켜 둬도 커지지 않아.
-import {storedVoice} from './stock.js'function cache(bytes, playing) {
+import {storedVoice} from './stock.js'
+function cache(bytes, playing) {
   const items = new Map()
   function drop(key) {
     const item = items.get(key)
@@ -108,10 +109,10 @@ export function createSound(index) {
   }
 
   // 버튼이나 드래그의 사용자 입력 안에서 바로 호출해.
-  async function unlock() {
+  async function unlock(automatic=false) {
     if (closed || document.hidden) return false
     if (context?.state === 'running') return true
-    if (navigator.userActivation?.isActive === false) return false
+    if (!automatic && navigator.userActivation?.isActive === false) return false
     try {
       if (!context || context.state === 'closed') {
         context = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' })

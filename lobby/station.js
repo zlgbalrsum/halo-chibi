@@ -63,7 +63,7 @@ function draw(c,id,mouth=0){
   if(!actors.has(id))return
   const ctx=c.getContext('2d')
   ctx.clearRect(0,0,c.width,c.height)
-  sprites.draw(ctx,{id,x:c.width/2,y:c.height*.96,size:c.height*.91,pose:'hello',frame:0,time:0,mouth,blink:0})
+  sprites.draw(ctx,{id,x:c.width/2,y:c.height*.96,size:c.height*.84,pose:'announce',frame:0,time:performance.now(),mouth,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches})
 }
 function representative(){
   leader=actors.has(state.guide)?state.guide:state.guide==='turns'?guides[rotation%10]:'chief'
@@ -186,6 +186,13 @@ function controls(){
     if(key==='song'&&!state.song&&state.musicVolume===0)report('배경 음악 막대를 오른쪽으로 밀어 줘.')
     change({[key]:!state[key]})
   }
+  let lastVoice=state.speechVolume
+  $('voiceRange').onchange=e=>{
+    const n=+e.target.value
+    if(n&&n!==lastVoice)air.reply(n>lastVoice?'louder':'quieter')
+    lastVoice=n
+  }
+  $('voiceRange').onpointerdown=()=>lastVoice=state.speechVolume
   for(const [id,key] of Object.entries({dial:'size',voiceRange:'speechVolume',songRange:'musicVolume',voices:'speechVolume'}))$(id).oninput=e=>change({[key]:+e.target.value})
   for(const [id,key] of Object.entries({show:'show',walk:'roam',banter:'banter',speak:'voice'}))$(id).onchange=e=>change({[key]:e.target.checked})
   for(const item of document.querySelectorAll('[data-at]'))item.onchange=()=>change({at:{...state.at,[item.dataset.at]:item.checked}})

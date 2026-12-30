@@ -287,6 +287,43 @@ function movingPart(entry, kind) {
     dx:tail ? -ay*amount : 0, dy:tail ? ax*amount : shine ? 0 : -2.9, light:!tail }
 }
 
+// 관절은 붙들고 바깥으로 갈수록 크게 움직여. 날개 끝으로 양쪽이 같은 박자에 들려.
+function joint(ax,ay,bx,by,radius,amount,side) {
+  const vx = bx-ax, vy = by-ay, length = Math.max(1,Math.hypot(vx,vy))
+  const width = Math.max(12,radius)
+  const x0 = Math.floor(Math.min(ax,bx)-width-2), y0 = Math.floor(Math.min(ay,by)-width-2)
+  const w = Math.ceil(Math.max(ax,bx)+width+2-x0), h = Math.ceil(Math.max(ay,by)+width+2-y0)
+  const index = [], weights = []
+  for (let y=1;y<h-1;y++) for (let x=1;x<w-1;x++) {
+    const px=x+x0-ax, py=y+y0-ay
+    const u = bounded((px*vx+py*vy)/(length*length),0,1)
+    if (!u) continue
+    const d = ((px-u*vx)**2 + (py-u*vy)**2)/(width*width)
+    if (d >= 1) continue
+    index.push(y*w+x)
+    weights.push(u * (1-d*d)**2)
+  }
+  return { x0,y0,w,h, index:Uint32Array.from(index), weights:Float32Array.from(weights),
+    dx:-vy/length*amount*side, dy:vx/length*amount*side }
+}
+
+function liftJoints(entry) {
+  const [nx,ny,fx,fy,rad] = entry.n
+  const span = Math.max(1,Math.hypot(fx-nx,fy-ny))
+  const a = (fy-ny)/span, b = (nx-fx)/span
+  const wings = (entry.w || []).map(([x,y,u,v,width]) => {
+    const length = Math.hypot(u-x,v-y)
+    const side = Math.sign(u-x) || Math.sign(x-nx) || 1
+    const arc = bounded(length * Math.sin(13*Math.PI/180),5,21)
+    return joint(x,y,u,v,Math.max(width*2+13,arc*2.3),arc,side)
+  })
+  const feet = joint(nx,ny,fx,fy,.68*rad,Math.min(14,span*.13),1)
+  const hands = [-1,1].map(sign => joint(nx+a*sign*.28*rad,ny+b*sign*.28*rad,
+    nx+a*sign*.64*rad-b*.43*rad,ny+b*sign*.64*rad+a*.43*rad,.4*rad,rad*.084,sign))
+  const tip = entry.tip && joint((fx+entry.tip[0])*.5,(fy+entry.tip[1])*.5,...entry.tip,rad*.32,6,1)
+  return { wings, feet, hands, tip }
+}
+
 // 작은 조각에서만 고리의 들썩임과 꼬리의 흔들림을 계산해. 흰 둘레도 같이 따라와.
 function flutter() {
   const board = document.createElement('canvas')
@@ -311,14 +348,21 @@ function flutter() {
     }
     ctx.putImageData(target,pad+x0,pad+y0)
   }
-  return (mat,art,entry,face,tail,halo) => {
+  return (mat,art,entry,face,tail,halo,lift) => {
     const pad = mat.pad || 10, side = face.width + 2*pad
     if (board.width !== side) board.width = board.height = side
     ctx.clearRect(0,0,side,side)
     if (mat.paper) ctx.drawImage(mat.paper,0,0)
     ctx.drawImage(face,pad,pad)
-    if (tail) shift(art.tail ||= movingPart(entry,'tail'),pad,tail)
+    if (tail && entry.t) shift(art.tail ||= movingPart(entry,'tail'),pad,tail)
     if (halo) shift(art.halo ||= movingPart(entry,'halo'),pad,halo)
+    if (lift) {
+      const limbs = art.limbs ||= liftJoints(entry)
+      if (tail && limbs.tip) shift(limbs.tip,pad,tail)
+      shift(limbs.feet,pad,lift.feet)
+      for (const hand of limbs.hands) shift(hand,pad,lift.hands)
+      for (const wing of limbs.wings) shift(wing,pad,lift.wing)
+    }
     return board
   }
 }
@@ -329,20 +373,54 @@ function closeLids(time, offset) {
   return bounded(Math.min(tick / 76, (230 - tick) / 102))
 }
 
+// 들기 그림은 따로 그린 눈꺼풀이 없어서 원래 눈매의 양옆과 머리카락을 고정해.
+// 이마의 세로 눈은 좌우로 닫아. 눈가리개에는 눈을 새로 그리지 않아.
+function closeLiftEyes(pen, entry, shut) {
+  const eyes = entry.i ? [entry.i] : entry.e
+  const tilt = entry.i ? entry.i[4] : Math.atan2(eyes[1][1]-eyes[0][1],eyes[1][0]-eyes[0][0])
+  const cos = Math.cos(tilt), sin = Math.sin(tilt)
+  for (const [cx,cy,rx,ry] of eyes) {
+    const r = Math.ceil(Math.max(rx,ry)*2.1)+2
+    const x0 = Math.floor(cx-r), y0 = Math.floor(cy-r), n = r*2
+    const tile = pen.getImageData(x0,y0,n,n), pix = tile.data
+    const raw = pix.slice()
+    for (let j=0;j<n;j++) for (let i=0;i<n;i++) {
+      const x=x0+i+.5-cx, y=y0+j+.5-cy
+      const u = x*cos+y*sin, v = y*cos-x*sin
+      const along = entry.i ? u/rx : v/ry - .12
+      const across = entry.i ? v/ry : u/rx
+      const t = Math.abs(along)/1.65
+      if (t>=1 || Math.abs(across)>1.52) continue
+      const weight = bounded((1.52-Math.abs(across))/.48) * shut
+      const draw = Math.sign(along)*1.65*(t**.23-t)*weight
+      const px = bounded(i+draw*(entry.i ? rx*cos : -ry*sin),0,n-1.001)
+      const py = bounded(j+draw*(entry.i ? rx*sin : ry*cos),0,n-1.001)
+      const ix=Math.floor(px), iy=Math.floor(py), a=px-ix, b=py-iy
+      for (let k=0;k<3;k++) {
+        const p = 4*(iy*n+ix)+k, q=p+4*n
+        pix[4*(j*n+i)+k] = (1-b)*((1-a)*raw[p]+a*raw[p+4])+b*((1-a)*raw[q]+a*raw[q+4])
+      }
+    }
+    pen.putImageData(tile,x0,y0)
+  }
+}
+
 // 눈과 입은 원래 그려 둔 자리 안에서만 바뀌어. 그림 전체를 다시 읽지 않아.
 function facePainter() {
   const layer = document.createElement('canvas')
-  const pen = layer.getContext('2d')
+  const pen = layer.getContext('2d', { willReadFrequently:true })
   return function paint(entry, art, shut, voice) {
     const { base, lid, mid } = art
     const eyes = shut > .66 ? lid : shut > .23 ? mid || lid : null
-    if (!eyes && !(entry.m && voice > .02)) return base
+    const liftEyes = shut > .01 && (entry.i || entry.e)
+    if (!eyes && !liftEyes && !(entry.m && voice > .02)) return base
     if (layer.width !== base.width || layer.height !== base.height) {
       layer.width = base.width
       layer.height = base.height
     }
     pen.clearRect(0, 0, layer.width, layer.height)
     pen.drawImage(base, 0, 0)
+    if (liftEyes) closeLiftEyes(pen,entry,bounded(shut))
     pen.save()
     pen.globalCompositeOperation = 'source-atop'
     if (eyes) pen.drawImage(eyes, ...entry.l)
@@ -381,20 +459,31 @@ function transform(entry, pose, options, offset, look) {
   const { x, y, size, angle = 0, phase = 0, walking, lean = 0, time = performance.now() } = options
   const air = options.airborne ?? free.has(pose)
   const quiet = sleepy.has(aliases[pose] || pose)
-  const still = air || options.still || options.reducedMotion || !look.gain
+  const still = options.still || options.reducedMotion || !look.gain
+  const fixed = still || air
   const speed = bounded(look.speed,50,150)/100
   const beat = time * .001 * speed + offset * 1.173
-  const voice = look.parts.talk && !options.reducedMotion ? bounded((options.mouth || 0)*look.gain) : 0
-  const step = walking && !quiet && !still ? Math.sin(phase) : 0
+  const held = !still && entry.n && (pose==='held' || pose==='swing' || pose==='lift')
+  const lifted = Math.max(0, options.heldTime ?? time)*speed
+  const seconds = lifted / 1000
+  const power = held ? look.gain * bounded(lifted/160) : 0
+  const lift = held && {
+    wing: Math.sin(seconds*2*Math.PI*5.2) * power,
+    hands: Math.sin(seconds*2*Math.PI*3.6+.48)*power,
+    feet: Math.sin(seconds*2*Math.PI*2.65-.73)*power
+  }
+  const gasp = held ? (.35+.65*Math.sin(seconds*8.8)**2) * Math.exp(-seconds*.8) : 0
+  const voice = look.parts.talk && !options.reducedMotion ? bounded(Math.max(options.mouth || 0,gasp)*look.gain) : 0
+  const step = walking && !quiet && !fixed ? Math.sin(phase) : 0
   const rhythm = Math.sin(beat * (quiet ? 1.15 : 2.1))
-  const rise = still ? 0 : (rhythm * (quiet ? .016 : .009) + (look.parts.boing ? .024 * step * step : 0) + voice * .014) * look.gain
+  const rise = fixed ? 0 : (rhythm * (quiet ? .016 : .009) + (look.parts.boing ? .024 * step * step : 0) + voice * .014) * look.gain
   const greet = pose === 'hello' && !walking && !still ? Math.sin(beat * 4) * .032 : 0
   const [l, t, r, bottom] = entry.b
   const edge = options.sticker === false ? 0 : size * look.edge
   const unit = (look.dot ? size - edge*2 : size) / Math.max(r - l, bottom - t)
   const width = (1 - .42 * rise) * unit, height = (1 + rise) * unit
   const rest = !air && entry.z ? Math.atan(entry.z * height / width) : 0
-  const turn = angle + rest + (still || quiet ? 0 : .042 * bounded(lean, -1, 1) + .056 * step + greet + rhythm * .008) * look.gain
+  const turn = angle + rest + (fixed || quiet ? 0 : .042 * bounded(lean, -1, 1) + .056 * step + greet + rhythm * .008) * look.gain
   const sin = Math.sin(turn), cos = Math.cos(turn)
   const a = cos * width, b = sin * width, c = -sin * height, d = cos * height
   const tx = x - entry.f * a - bottom * c
@@ -434,8 +523,9 @@ function transform(entry, pose, options, offset, look) {
     headX: hx * a + hy * c + tx, headY: hx * b + hy * d + ty,
     gripX: gx * a + gy * c + tx, gripY: gx * b + gy * d + ty
   }
-  const blink = !look.parts.blink || !look.gain ? 0 : options.blink ?? (quiet ? 1 : still ? 0 : closeLids(time*speed, offset))
-  return { a, b, c, d, tx, ty, bounds, voice, blink, beat, still }
+  const blinkAt = held ? closeLids(Math.max(0,lifted-225)%2040,0) : closeLids(time*speed,offset)
+  const blink = !look.parts.blink || !look.gain ? 0 : options.blink ?? (quiet ? 1 : still ? 0 : blinkAt)
+  return { a, b, c, d, tx, ty, bounds, voice, blink, beat, still, lift }
 }
 
 function sparkle(ctx, bounds, size, beat) {
@@ -482,7 +572,9 @@ export async function createSprites() {
     const actor = byId.get(id)
     if (!actor) return
     const chosen = actor.poses[aliases[pose] || pose]
-    const frames = Array.isArray(chosen) ? chosen : actor.poses.hello
+    const all = Array.isArray(chosen) ? chosen : actor.poses.hello
+    // 방송 발화는 마이크가 입을 완전히 가린 장을 건너뛰어.
+    const frames = pose === 'announce' || pose === 'talk' ? all.filter(entry => entry.m) : all
     const start = pose === 'idle' || pose === 'walk' || pose === 'announce' || pose === 'talk'
       ? Math.max(0, frames.findIndex(it => it.m)) : 0
     return { entry: frames[modulo(start + frame, frames.length)], offset: actor.offset }
@@ -506,7 +598,7 @@ export async function createSprites() {
     const { entry, offset } = picked
     const art = cache.request(entry)
     const look = appearance(options)
-    const { a, b, c, d, tx, ty, bounds, blink, voice, beat, still } = transform(entry, pose, options, offset, look)
+    const { a, b, c, d, tx, ty, bounds, blink, voice, beat, still, lift } = transform(entry, pose, options, offset, look)
     if (!art) return draw(ctx, { ...options, frame: 0, pose: 'idle' })
     ctx.save()
     ctx.transform(a, b, c, d, tx, ty)
@@ -517,17 +609,17 @@ export async function createSprites() {
     else {
       const mat = material(entry,art,look)
       const gain = still ? 0 : look.gain * (sleepy.has(aliases[pose] || pose) ? .25 : 1)
-      const tail = entry.t && look.parts.tail ? Math.round(Math.sin(beat*3.696)*gain*10)/10 : 0
+      const tail = (entry.t || lift && entry.tip) && look.parts.tail ? Math.round(Math.sin(beat*3.696)*gain*10)/10 : 0
       const halo = entry.o && look.parts.halo ? Math.round(Math.sin(beat*2.57)*gain*10)/10 : 0
       if (look.dot) {
-        const key = [blink>.66 ? 2 : blink>.23 ? 1 : 0, Math.round(voice*12),tail,halo].join('/')
+        const key = [blink>.66 ? 2 : blink>.23 ? 1 : 0, Math.round(voice*12),tail,halo,lift && Math.round(beat*25)].join('/')
         if (mat.key !== key) {
-          mat.frame = tail || halo ? mat.paint(move(mat,art,entry,face,tail,halo),10) : mat.paint(face,0)
+          mat.frame = tail || halo || lift ? mat.paint(move(mat,art,entry,face,tail,halo,lift),10) : mat.paint(face,0)
           mat.key = key
         }
         ctx.drawImage(mat.frame,mat.x,mat.y,mat.side,mat.side)
-      } else if (halo || tail) {
-        ctx.drawImage(move(mat,art,entry,face,tail,halo),-mat.pad,-mat.pad)
+      } else if (halo || tail || lift) {
+        ctx.drawImage(move(mat,art,entry,face,tail,halo,lift),-mat.pad,-mat.pad)
       } else {
         ctx.drawImage(mat.paper,-mat.pad,-mat.pad)
         ctx.drawImage(face,0,0)
@@ -538,5 +630,5 @@ export async function createSprites() {
     return bounds
   }
   await Promise.all(people.flatMap(person => person.poses.hello.map(cache.load)))
-  return { actors, preload, draw, measure, setLook, warm: cache.warm }
+  return { actors, preload, draw, measure, setLook, getLook: () => current, warm: cache.warm }
 }
