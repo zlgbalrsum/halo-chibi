@@ -478,6 +478,109 @@ body#playing3d>main,body#playing3d>dialog,body#playing3d>svg{display:none!import
 #arcade3d{border:0;position:fixed;inset:0;display:block;width:100%;height:100%;height:100dvh;background:#e6edf3}
 @media(max-height:340px){#boot-links{margin:8px 0 0}#boot-links a{padding:5px 8px;font-size:12px}}
 </style>
+<style id="lookCss">/* 브라우저 기본 모양이 남기 쉬운 곳을 사원증 색으로 맞춰. 세 게임이 같이 써. */
+::selection{background:#0d4978;color:#fffefa}
+input{caret-color:#b3302e}
+img{-webkit-user-drag:none}
+/* 손으로 쓰는 화면은 막대가 자리를 안 차지하게 색만 바꿔. */
+*{scrollbar-width:thin;scrollbar-color:#0d4978 #dfe8ef}
+@media(hover:hover) and (pointer:fine){@supports selector(::-webkit-scrollbar){
+ *{scrollbar-width:auto;scrollbar-color:auto}
+ ::-webkit-scrollbar{width:13px;height:13px;background:#dfe8ef}
+ ::-webkit-scrollbar-track{background:#dfe8ef;border-left:1px solid #b9c5cf}
+ ::-webkit-scrollbar-track:horizontal{border-left:0;border-top:1px solid #b9c5cf}
+ ::-webkit-scrollbar-thumb{border:2px solid #dfe8ef;border-left-width:3px;border-radius:9px;background:linear-gradient(#0d4978 calc(100% - 9px),#fffefa calc(100% - 9px) calc(100% - 7px),#b3302e calc(100% - 7px)) padding-box;min-height:38px;min-width:38px}
+ ::-webkit-scrollbar-thumb:horizontal{border-width:3px 2px 2px;background:linear-gradient(90deg,#0d4978 calc(100% - 9px),#fffefa calc(100% - 9px) calc(100% - 7px),#b3302e calc(100% - 7px)) padding-box}
+ ::-webkit-scrollbar-thumb:hover{background:linear-gradient(#2576a5 calc(100% - 9px),#fffefa calc(100% - 9px) calc(100% - 7px),#cf4541 calc(100% - 7px)) padding-box}
+ ::-webkit-scrollbar-thumb:active{background:linear-gradient(#17283f calc(100% - 9px),#fffefa calc(100% - 9px) calc(100% - 7px),#b3302e calc(100% - 7px)) padding-box}
+ ::-webkit-scrollbar-button{display:none}
+ ::-webkit-scrollbar-corner{background:#dfe8ef}
+ /* 둥근 창에서는 막대 바탕이 모서리 밖으로 안 나오게 해. */
+ :is(dialog,#boot,#panel)::-webkit-scrollbar{background:none}
+ :is(dialog,#boot,#panel)::-webkit-scrollbar-track{margin-block:9px;border:0;border-radius:7px}
+}}
+@media(forced-colors:none){
+ input[type=range]{--knob:19px;--level:.5;-webkit-appearance:none;appearance:none;height:28px;margin:0;padding:0;background:none;cursor:pointer}
+ .sound-line input[type=range]{--knob:17px;height:21px;margin:-3px 0}
+ input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:5px;box-shadow:inset 0 0 0 1px #4e5a66;background:linear-gradient(90deg,#2576a5 calc(var(--knob)/2 + (100% - var(--knob))*var(--level)),#c9d5de 0)}
+ input[type=range]::-moz-range-track{height:7px;border-radius:5px;box-shadow:inset 0 0 0 1px #4e5a66;background:linear-gradient(90deg,#2576a5 calc(var(--knob)/2 + (100% - var(--knob))*var(--level)),#c9d5de 0)}
+ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:var(--knob);height:var(--knob);margin-top:calc((7px - var(--knob))/2);border:2px solid #17283f;border-radius:50%;background:radial-gradient(circle,#b3302e 26%,#fffefa 34%)}
+ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:var(--knob);height:var(--knob);border:2px solid #17283f;border-radius:50%;background:radial-gradient(circle,#b3302e 26%,#fffefa 34%)}
+ @media(hover:hover){input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 3px #9bd5f8}input[type=range]:hover::-moz-range-thumb{box-shadow:0 0 0 3px #9bd5f8}}
+ input[type=range]:active::-webkit-slider-thumb{background:radial-gradient(circle,#b3302e 36%,#fffefa 44%)}
+ input[type=range]:active::-moz-range-thumb{background:radial-gradient(circle,#b3302e 36%,#fffefa 44%)}
+}
+/* 설명 쪽지 */
+#tipNote{position:fixed;inset:auto;margin:0;z-index:99;box-sizing:border-box;width:max-content;height:auto;max-width:min(270px,calc(100vw - 16px));padding:6px 11px 5px;overflow:visible;border:1.6px solid #17283f;border-radius:10px;background:#fffefa;color:#17283f;box-shadow:0 3px 0 #17283f,0 8px 14px #17283f24;font:15px/1.3 jua,'Malgun Gothic',sans-serif;letter-spacing:0;text-align:center;word-break:keep-all;overflow-wrap:anywhere;pointer-events:none}
+#tipNote::after{content:'';position:absolute;left:var(--tail,50%);top:-6px;width:8px;height:8px;margin-left:-5px;border:1.6px solid #17283f;border-width:1.6px 0 0 1.6px;background:#fffefa;transform:rotate(45deg)}
+#tipNote[data-up]::after{top:auto;bottom:-6px;border-width:0 1.6px 1.6px 0;box-shadow:2px 2px 0 #17283f}
+</style>
+<script id="lookJs">// 브라우저의 회색 설명 쪽지 대신 말풍선을 띄우고, 소리 막대가 찬 만큼 색을 칠해. 세 게임과 로비가 같이 써.
+(() => {
+ 'use strict';
+ const note=document.createElement('div');note.id='tipNote';note.setAttribute('aria-hidden','true');
+ const top='popover' in note;if(top)note.popover='manual';
+ let host=null,kept=new Map(),timer,shownAt=-1e4;
+ const watch=new MutationObserver(list=>{
+  for(const {target} of list)if(kept.has(target)&&target.hasAttribute('title')){
+   kept.set(target,target.title);target.removeAttribute('title');
+   if(target===host&&note.isConnected)show();
+  }
+ });
+ function hide(){
+  clearTimeout(timer);
+  if(note.isConnected){shownAt=performance.now();note.remove()}
+ }
+ function leave(){
+  hide();watch.disconnect();host=null;
+  // 치워 둔 설명을 제자리에 돌려놔. 읽어 주는 기능과 게임 코드가 그대로 쓰게.
+  for(const [el,text] of kept)if(!el.hasAttribute('title'))el.setAttribute('title',text);
+  kept.clear();
+ }
+ function show(){
+  const text=kept.get(host);
+  if(!text||!host.isConnected||!host.getClientRects().length){hide();return}
+  note.textContent=text;
+  if(!note.isConnected){
+   (top?document.body:host.closest('dialog')||document.body).append(note);
+   if(top)note.showPopover();
+  }
+  const a=host.getBoundingClientRect(),b=note.getBoundingClientRect(),w=document.documentElement.clientWidth;
+  const up=a.bottom+b.height+14>innerHeight&&a.top>b.height+14;
+  const left=Math.max(8,Math.min(w-b.width-8,a.left+a.width/2-b.width/2));
+  note.toggleAttribute('data-up',up);
+  note.style.left=left+'px';note.style.top=(up?a.top-b.height-10:Math.min(innerHeight-b.height-6,a.bottom+9))+'px';
+  note.style.setProperty('--tail',Math.max(14,Math.min(b.width-14,a.left+a.width/2-left))+'px');
+ }
+ function enter(el,wait){
+  leave();host=el;
+  // 바깥 칸의 설명도 같이 치워야 회색 쪽지가 안 나와.
+  for(let p=el;p;p=p.parentElement?.closest('[title]')){kept.set(p,p.title);p.removeAttribute('title');watch.observe(p,{attributes:true,attributeFilter:['title']})}
+  timer=setTimeout(show,performance.now()-shownAt<400?60:wait);
+ }
+ addEventListener('pointerover',e=>{
+  if(e.pointerType==='touch'||!e.target.closest)return;
+  const el=e.target.closest('[title]:not(iframe)');
+  if(el&&el!==host)enter(el,380);
+  else if(!el&&host&&!host.contains(e.target))leave();
+ },true);
+ addEventListener('pointerout',e=>{if(!e.relatedTarget&&e.pointerType!=='touch')leave()},true);
+ addEventListener('focusin',e=>{const el=e.target.closest?.('[title]:not(iframe)');if(el&&el!==host&&e.target.matches(':focus-visible'))enter(el,380)});
+ addEventListener('focusout',e=>{if(host?.contains(e.target)&&!host.matches(':hover'))leave()});
+ for(const name of ['pointerdown','wheel','scroll','keydown'])addEventListener(name,e=>{if(name!=='keydown'||!['Tab','Shift'].includes(e.key))hide()},{capture:true,passive:true});
+ addEventListener('blur',leave);addEventListener('pagehide',leave);
+
+ function paint(){for(const r of document.querySelectorAll('input[type=range]')){const a=+r.min||0,b=+r.max||100;r.style.setProperty('--level',(r.value-a)/(b-a))}}
+ const soon=()=>setTimeout(paint);
+ addEventListener('input',paint);
+ for(const name of ['click','storage','focus','keyup'])addEventListener(name,soon);
+ new MutationObserver(list=>{if(list.some(m=>[...m.addedNodes].some(n=>n!==note&&n.nodeType===1)))paint()}).observe(document,{childList:true,subtree:true});
+ addEventListener('DOMContentLoaded',paint);
+ // 그림을 끌면 나오는 흐린 사본과 게임 판의 오른쪽 클릭 메뉴는 놀이를 끊어.
+ addEventListener('dragstart',e=>{if(e.target.tagName==='IMG')e.preventDefault()});
+ addEventListener('contextmenu',e=>{if(e.target.id==='field')e.preventDefault()});
+})();
+</script>
 </head>
 <body class="loading"><div id="boot" role="status"><header><span>천지합동청</span><span>H.A.L.O</span></header><section><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjYgNiA4OCA4OCI+PGcgaWQ9Im1pbmkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYuOTU0ODg1MjM1NzMyMDE0IDYuNjI0MzE3NjE3ODY2MDA1KSBzY2FsZSgwLjQxNjg3MzQ0OTEzMTUxMzY0KSI+PHBhdGggZmlsbD0iIzJjODNhZCIgZD0iTTk3LjcgNTcuOEM4NCA1Ni44IDc3LjcgNTIuMSA3Ny43IDQ1LjQgQzc3LjcgMzguMyA5MC4xIDM1LjQgODguNiAyMC40UTk0LjQgMjMuOCA5NCAzMC42IEMxMDUuOCAyNS40IDkzLjMgMTMgMTA5LjUgMy4zQzEwNi4zIDE1LjcgMTE5LjkgMTkuNCAxMTUuOSAzMCBRMTI0LjIgMjggMTIyIDE3UTEyOCAyMS4xIDEyOSAzMC4yQzEzMC4xIDM3LjEgMTM5IDM3LjkgMTM5IDQ1LjUgQzEzOSA1Mi4yIDEzMC4xIDU2LjUgMTE4LjIgNTcuN0wxMTUuMSA1MCBDMTM2LjIgNDggMTMyLjcgNDAuOCAxMDguMyA0MC44QzgzLjkgNDAuOCA4MC43IDQ4IDEwMSA1MFoiLz48cGF0aCBmaWxsPSIjMmM4M2FkIiBkPSJNMTA0LjYgNTAuMkMxMDYgNjIuOSA5OC4xIDY4IDEwMi42IDc1LjEgQzEwNi4xIDgwLjcgOTYgODUuNSAxMDIuNSA5My41UTEwNy41IDEwMC41IDEwMC40IDEwOC43IFExMDUuNCAxMTcgMTA0LjkgMTI1LjVMOTQuNSAxMTUuOCBDODYuMiAxMjIuOCAxMDkuNyAxMzEuNiAxMDQuMSAxNTQuNSBDOTguNiAxMzEuNSA3NS40IDEyOS44IDg3LjQgMTA2LjlMNzggMTE4TDc0LjUgMTEyLjYgTDY4LjcgMTI5LjFMNjQgMTE5LjdRNjIgMTM1LjUgODAgMTUxLjFMNzAgMTQ5LjMgQzg2LjIgMTY4LjQgOTkgMTkxIDg5LjggMjA0LjhRODcuNCAxODYuNSA2OS4zIDE2OSBRNzcgMTg3LjcgNjkuMyAxOThRNjYgMTgxIDUxLjcgMTYzLjhRNTYuNiAxNzkuNiA1MS45IDE4OC4xIFE0NS43IDE3Mi44IDMyLjcgMTU0LjhRMzQuMyAxNjUuNyAzMC4zIDE3MC44TDIwLjggMTM1LjIgUTE4LjQgMTQ0LjggMTIuNCAxNDdDMTQgMTMzLjcgOC4xIDExNS41IDE0LjEgOTYuN0wzIDEwMy43IEM4LjIgOTEuMyA5IDc5LjYgMTguOSA2My41UTEwLjYgNjUuNyA1LjEgNjMuMiBDMTQuNCA1OS41IDE5LjYgNDkgMzEuNyA0MS44UTI0IDQwLjggMjAuNiAzNi4xIEMzNC45IDM3IDUwLjUgMTMuMSA2OC44IDEyLjYgQzc5LjYgMTIuNCA4Mi41IDE3LjUgNzYuOSAyNi4zIEM2My4xIDQ4LjYgNjUuNCA2OS4yIDg3IDc5LjlRODQuNSA2OC4yIDkyLjggNjMuMiBROTEuMSA3MC42IDk0LjIgNzUuNlE5NS4xIDY1LjkgMTA0LjYgNTAuMloiLz48cGF0aCBmaWxsPSIjYjMyZjJjIiBkPSJNMTEyIDUwLjJDMTEwLjggNjQuNiAxMTcuOSA2OCAxMTMuNSA3NS4yIEMxMDkuOSA4MS41IDEyMC43IDg2LjQgMTE0LjIgOTRRMTA5LjIgMTAxLjUgMTE2LjUgMTA5LjYgUTExMC43IDExOS41IDExMi4zIDEyNS41TDEyMy40IDExNS44IEMxMzEuMyAxMjQuNiAxMDYuOCAxMzAuNiAxMTIuNyAxNTQuNSBDMTE4LjEgMTM5IDEyNC44IDEzNyAxMzEuNyAxMjYuOSBDMTM3LjIgMTE4LjYgMTI3LjggMTE3LjIgMTMxLjMgMTA5LjcgQzEzNiA5OS44IDE1NS4yIDEwMy43IDE0Ni4xIDEyOS44IEMxNTggMTE0LjEgMTY2IDExOS44IDE2MC4xIDEzNy45IEMxNTIuOCAxNjAuMyAxMzcuMiAxODkuMSAxMTYgMjAyLjUgQzE0NS43IDE5OC45IDE2NC43IDE1OC4zIDE3Ni43IDE1My42IFExODEuNSAxNTMuMiAxNzIuMiAxNzQuM0MxOTEuMSAxNjIuNCAxODYuOCAxMzMuMyAxOTUuNSAxMTkuNCBRMTk4LjEgMTE5LjQgMTk5IDEzNi43QzIwOCAxMTUuNSAyMDEuOSA5MC4yIDE5NS4xIDY1LjUgUTE4NiAzNS40IDE1NyAyMC40UTE0MSA4LjcgMTI3LjcgMTMuN1ExNDcuNSAyMi40IDE0NC40IDI5LjMgQzE1Ni45IDQ5LjggMTQ0LjcgNzQuOSAxMjkuMiA4MC4yUTEzMi42IDY5LjIgMTIzLjkgNjMuMiBRMTI1LjcgNzAuOCAxMjIuMyA3NS42UTEyMS45IDY2LjkgMTEyIDUwLjJaIi8+PC9nPjwvc3ZnPg=="><h1>내일은 출근!</h1><p id="load-stage">치비와 목소리를 불러오는 중…</p><progress aria-label="내려받기" id="load-progress" value="0" max="1444176"></progress><footer><span id="load-label">0 / 1.4 MB</span><span id="percent">0%</span></footer><button id="retry" hidden>다시 받기</button><div id="boot-links"><a href="../">수박게임</a><a href="../#3d">3D 인형뽑기</a></div></section></div>
 <svg class="symbols" aria-hidden="true"><defs>
@@ -2563,9 +2666,14 @@ boot().catch(e=>{$('loading').textContent='준비가 멈췄어. 새로고침해 
    const headers=from?{Range:'bytes='+from+'-'}:{};
    const ask=cache=>fetch(file,{headers,cache,signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
    let r=await ask(again?'reload':'force-cache');
-   // 브라우저가 전에 받은 서버 오류를 기억해서 돌려줄 수 있어. 그땐 서버에 바로 새로 물어봐.
-   if(!r.ok&&!again){next();r=await ask('reload')}
-   if(!r.ok)throw Object.assign(Error('다운로드 실패'),{refused:true});
+   // 회사·학교 차단 화면은 오류가 아닌 척 200으로 와. 글이거나 크기가 다르면 우리 묶음이 아니야.
+   const odd=r=>{
+    const h=k=>r.headers.get(k),size=h('Content-Encoding')?0:+h('Content-Length');
+    return !r.ok||/^text\/html/i.test(h('Content-Type'))||size>0&&size!==raw.length-(r.status===206?from:0);
+   };
+   // 브라우저가 전에 받은 서버 오류나 차단 화면을 기억해서 돌려줄 수 있어. 그땐 서버에 바로 새로 물어봐.
+   if(odd(r)&&!again){r.body?.cancel().catch(()=>{});next();r=await ask('reload')}
+   if(odd(r)){r.body?.cancel().catch(()=>{});throw Object.assign(Error('다운로드 실패'),{refused:true})}
    const at=r.status===206?from:0;show(at);
    return await read(r,raw,at,next,show);
   }finally{clearTimeout(timer)}
@@ -2595,7 +2703,12 @@ boot().catch(e=>{$('loading').textContent='준비가 멈췄어. 새로고침해 
     // 기다리는 사이 다른 게임이나 창이 다 받아 뒀으면 그걸 써.
     const other=turn&&await kept();if(other)return other;
     if(n<total)n=await get(file,raw,n,again,m=>{if(m<n)whole=true;n=m});
-    if(n!==total)throw Error('연결이 끊겼어');
+    if(n!==total){
+     // 오류 없이 짧게 끝났으면 틀린 응답을 기억한 걸 수도 있어. 다음엔 서버에 새로 묻고, 첫 그림(RIFF)이 아니면 버려.
+     again=true;
+     if(String.fromCharCode(...raw.subarray(0,4))!=='RIFF')throw wrongFile('엉뚱한 응답');
+     throw Error('연결이 끊겼어');
+    }
     await check(raw,'556470a179e28de05364c0a7afd8cb2b1d604bfa37adab11bc587fb83eef60b9');
     break;
    }catch(e){
@@ -2648,8 +2761,12 @@ boot().catch(e=>{$('loading').textContent='준비가 멈췄어. 새로고침해 
    else{
     // 처음엔 글꼴과 첫 화면 그림, 음악만 받아서 먼저 열어.
     const raw=new Uint8Array(first.total);
-    if(await get(first.file,raw,0,attempt>1,n=>progress(n,first.total))!==first.total)throw Error('연결이 끊겼어');
-    await check(raw,first.hash);
+    const ask=async again=>{
+     if(await get(first.file,raw,0,again,n=>progress(n,first.total))!==first.total)throw wrongFile('엉뚱한 응답');
+     await check(raw,first.hash);
+    };
+    // 틀린 응답을 기억한 브라우저면 바로 한 번만 새로 받아. 또 틀리면 「다시 받기」를 보여 줘.
+    try{await ask(attempt>1)}catch(e){if(!e?.wrong||attempt>1)throw e;await ask(true)}
     let p=0;
     for(const i of first.ids){small.set(i,new Blob([raw.subarray(p,p+sizes[i])],{type:i<photos?'image/webp':'font/woff2'}));p+=sizes[i]}
     LOBBY.bytes=raw.slice(p);
