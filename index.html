@@ -1222,7 +1222,9 @@ function trimImages(){
 }
 function readImages(){
  while(reading<5&&queue.length){
-  const {i,img,finish}=queue.shift();
+  const row=queue.shift(),{i,img,finish}=row,src=row.src??SPRITES[i];
+  // 먼저 열었을 땐 아직 안 온 그림이 있어. 올 때까지 줄을 비워 주고 대표 그림을 써.
+  if(typeof src!=='string'){src.then(url=>{row.src=url??'';queue.push(row);readImages()});continue}
   reading++;
   const done=ok=>{
    if(img.done)return;
@@ -1232,9 +1234,7 @@ function readImages(){
   };
   img.onload=()=>{if(typeof img.decode==='function')img.decode().then(()=>done(true),()=>done(false));else done(img.naturalWidth>0)};
   img.onerror=()=>done(false);
-  // 먼저 열었을 땐 아직 안 온 그림이 있어. 주소가 올 때까지 대표 그림을 써.
-  const src=SPRITES[i];
-  if(typeof src==='string')img.src=src;else src.then(url=>{img.src=url});
+  if(src)img.src=src;else done(false);
  }
 }
 function image(i){
@@ -1397,10 +1397,13 @@ function callFall(i){
 }
 // 아이폰은 손짓 안에서 한 번 튼 재생 요소만 나중에 스스로 소리를 내. 첫 손짓에 짧은 무음을 틀어 둬.
 const HUSH='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+let awake=false;
 function wakeVoice(){
- if(speaker||!sound||!volume)return;
- speaker=new Audio();speaker.setAttribute('playsinline','');speaker.src=HUSH;
- speaker.play().catch(()=>{});
+ if(awake||!sound||!volume)return;
+ speaker??=new Audio();
+ if(!speaker.paused){awake=true;return}
+ speaker.setAttribute('playsinline','');speaker.src=HUSH;
+ speaker.play().then(()=>{awake=true},()=>{});
 }
 function playVoice(clip){
  if(leaving||!clip?.url||!volume||!sound)return;
@@ -1805,7 +1808,7 @@ document.addEventListener('keydown',e=>{
 $('will').onclick=()=>{free=!free;if(!free)for(const b of world.balls)world.walk(b,0);walkAt=now+1.3;setStatus(free?'치비들이 직접 걸어 다녀':'치비들이 얌전히 기다려');update();save('free')};
 $('radioBtn').onclick=()=>$('sound').click();
 $('volume').oninput=e=>{volume=+e.target.value/100;sound=volume>0;if(!sound)silence();else{if(voice)voice.volume=volume;updateMix()}update();save('sound')};
-$('sound').onclick=()=>{sound=!sound;if(sound&&volume===0)volume=.65;silence();if(sound)speak(active,'hold',3,true);update();save('sound')};
+$('sound').onclick=()=>{sound=!sound;if(sound&&volume===0)volume=.65;silence();wakeVoice();if(sound)speak(active,'hold',3,true);update();save('sound')};
 function rollback(){if(won||mix>0||!undo||refreshRound())return;silence();if(!restore(undo))return;ownsRound=true;undo=null;hudText();setStatus('한 수 되돌렸어');save()}
 $('undo').onclick=rollback;
 const paper=document.createElement('canvas');paper.width=800;paper.height=1260;
@@ -2155,12 +2158,14 @@ openBoard();paint();syncFrame();
  }
  // 게임을 연 뒤에 나머지를 받아. 끊기면 받은 데부터 잇고, 네 번 안 되면 그만둬.
  async function rest(){
-  let raw=new Uint8Array(total),n=0;
+  const raw=new Uint8Array(total);let n=0,wrong=false;
   for(let turn=0;;turn++){
    try{
-    n=await get(file,raw,n,turn>0,m=>{n=m});
+    // 기다리는 사이 다른 게임이나 창이 다 받아 뒀으면 그걸 써.
+    const other=turn&&await kept();if(other)return other;
+    if(n<total)n=await get(file,raw,n,wrong,m=>{n=m});
     if(n!==total)throw Error('연결이 끊겼어');
-    try{await check(raw,'556470a179e28de05364c0a7afd8cb2b1d604bfa37adab11bc587fb83eef60b9')}catch(e){n=0;throw e}
+    try{await check(raw,'556470a179e28de05364c0a7afd8cb2b1d604bfa37adab11bc587fb83eef60b9')}catch(e){n=0;wrong=true;throw e}
     break;
    }catch{
     const last=turn>2;
@@ -2221,7 +2226,7 @@ openBoard();paint();syncFrame();
    loaded=true;
    document.body.classList.remove('loading');document.getElementById('boot').remove();
    openOffice();
-   if(!whole)rest().then(raw=>raw&&unpack(raw));
+   if(!whole)rest().then(raw=>raw?unpack(raw):arrive());
   }catch(e){
    if(loaded)throw e;
    for(const url of urls)if(url)URL.revokeObjectURL(url);fonts?.remove();

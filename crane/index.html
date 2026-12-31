@@ -782,7 +782,9 @@ function matchLobbyHair(who        , rgba                   , width        , hei
  }
  function pump(){
   while(reading<5&&pending.length){
-   const row=pending.shift();
+   const row=pending.shift(),src=row.src??SPRITES[row.id];
+   // 먼저 열었을 땐 아직 안 온 그림이 있어. 올 때까지 줄을 비워 주고 대표 그림을 써.
+   if(typeof src!=='string'){src.then(url=>{row.src=url??'';pending.push(row);pump()});continue}
    reading++;
    const el=new Image();el.decoding='async';
    function complete(ok){
@@ -802,9 +804,7 @@ function matchLobbyHair(who        , rgba                   , width        , hei
     el.decode().then(()=>complete(true),()=>complete(false));
    };
    el.onerror=()=>complete(false);
-   // 먼저 열었을 땐 아직 안 온 그림이 있어. 주소가 올 때까지 대표 그림을 써.
-   const src=SPRITES[row.id];
-   if(typeof src==='string')el.src=src;else src.then(url=>{el.src=url});
+   if(src)el.src=src;else complete(false);
   }
  }
  function read(id,eager=false){
@@ -1963,7 +1963,7 @@ function valid(a){
 function readHistory(){
  try{for(let i=0;i<localStorage.length;i++){
   const key=localStorage.key(i);if(!key?.startsWith(ns+'try.'))continue;
-  const row=get(key.slice(ns.length));if(valid(row))stamps.set(row.id,row);
+  const row=get(key.slice(ns.length));if(valid(row)&&!(stamps.get(row.id)?.won&&!row.won))stamps.set(row.id,row);
  }}catch{blocked=true}
 }
 
@@ -2490,7 +2490,7 @@ function fit(){
 window.addEventListener('resize',fit);
 document.fonts.ready.then(fit);
 // 뒤로 가기로 돌아온 창은 그동안의 다른 창 기록을 못 들었어. 다시 읽어.
-window.addEventListener('pageshow',e=>{if(e.persisted&&ready){readPrefs();readHistory();refresh()}});
+window.addEventListener('pageshow',e=>{if(e.persisted&&ready){readPrefs();readHistory();refresh();if(showing==='settings')refreshPanel?.()}});
 window.addEventListener('chibi-late',e=>msg(e.detail,'알림',8));
 // 다른 게임에 갔다 오면 같은 창의 마지막 집게 위치와 인형 배열을 이어 가.
 function stampBoard(won=false){
@@ -2583,12 +2583,14 @@ boot().catch(e=>{$('loading').textContent='준비가 멈췄어. 새로고침해 
  }
  // 게임을 연 뒤에 나머지를 받아. 끊기면 받은 데부터 잇고, 네 번 안 되면 그만둬.
  async function rest(){
-  let raw=new Uint8Array(total),n=0;
+  const raw=new Uint8Array(total);let n=0,wrong=false;
   for(let turn=0;;turn++){
    try{
-    n=await get(file,raw,n,turn>0,m=>{n=m});
+    // 기다리는 사이 다른 게임이나 창이 다 받아 뒀으면 그걸 써.
+    const other=turn&&await kept();if(other)return other;
+    if(n<total)n=await get(file,raw,n,wrong,m=>{n=m});
     if(n!==total)throw Error('연결이 끊겼어');
-    try{await check(raw,'556470a179e28de05364c0a7afd8cb2b1d604bfa37adab11bc587fb83eef60b9')}catch(e){n=0;throw e}
+    try{await check(raw,'556470a179e28de05364c0a7afd8cb2b1d604bfa37adab11bc587fb83eef60b9')}catch(e){n=0;wrong=true;throw e}
     break;
    }catch{
     const last=turn>2;
@@ -2650,7 +2652,7 @@ boot().catch(e=>{$('loading').textContent='준비가 멈췄어. 새로고침해 
    loaded=true;
    document.body.classList.remove('loading');document.getElementById('boot').remove();
    openOffice();
-   if(!whole)rest().then(raw=>raw&&unpack(raw));
+   if(!whole)rest().then(raw=>raw?unpack(raw):arrive());
   }catch(e){
    if(loaded)throw e;
    for(const url of urls)if(url)URL.revokeObjectURL(url);fonts?.remove();
