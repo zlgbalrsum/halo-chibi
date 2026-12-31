@@ -48,7 +48,7 @@ export function createTune() {
     let timer
     try {
       // 첫 누름 안에서 깨워야 휴대폰에서도 소리를 허용해.
-      const resumed = s.ctx.resume()
+      const resumed = s.ctx.resume().catch(() => {})
       const timeout = new Promise(resolve => { timer = setTimeout(resolve, 1500) })
       await Promise.race([resumed, timeout])
       if (session !== s) return false
@@ -57,7 +57,7 @@ export function createTune() {
       if (!s.source) {
         const buffer = await (s.loading ??= readMusic(s.ctx, s.controller).catch(()=>null))
         if (session !== s) return false
-        if (!buffer || buffer.duration < loopEnd) { retryAt=Date.now()+60000; throw new Error() }
+        if (!buffer || buffer.duration < loopEnd) { s.loading = null; retryAt=Date.now()+60000; throw new Error() }
         retryAt=0
         if (hidden()) return true
         if (!s.source) {

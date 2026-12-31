@@ -267,11 +267,12 @@ function pixelSheet(entry, look) {
 
 function material(entry, art, look) {
   const stock = art.stock ||= new Map()
-  if (!stock.has(look.key)) {
-    if (stock.size >= 4) stock.delete(stock.keys().next().value)
-    stock.set(look.key,look.dot ? pixelSheet(entry,look) : backing(entry,art,look))
-  }
-  return stock.get(look.key)
+  // 꾸미기 본보기는 한 그림을 여섯 모양까지 함께 그려. 방금 쓴 모양부터 남겨.
+  const made = stock.get(look.key) || (look.dot ? pixelSheet(entry,look) : backing(entry,art,look))
+  stock.delete(look.key)
+  stock.set(look.key,made)
+  if (stock.size > 6) stock.delete(stock.keys().next().value)
+  return made
 }
 
 // 움직이는 부분과 제자리인 몸 사이 거리를 자세마다 한 번만 재.

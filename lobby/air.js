@@ -266,7 +266,7 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
         if(reveal)$('line').textContent=line.text
         delete $('office').dataset.saying
         if(result==='blocked'||result==='missing'){
-          if(result==='blocked')wake=false
+          if(result==='blocked')wake=interacted=false // 다시 누를 때까지는 자막만 보여 줘.
           if(!warned)report(result==='blocked'?'소리를 들으려면 한 번 더 눌러 줘.':'소리를 못 받았어. 잠깐 뒤에 다시 눌러 줘.')
           warned=true
         }
@@ -429,5 +429,5 @@ export function openAir({index,state,actors,draw,crew,play,receiver,report,modal
   $('next').onclick=preview
   $('broadcast').onclick=stop
   function roster(ids){if(kind!=='radio'&&kind!=='selector'&&(members.some(id=>!ids.includes(id))||(exclusive&&ids.length!==members.length)))stop()}
-  return {connect,greet,stop,react,roster,hush:()=>{if(kind&&kind!=='radio')stop()},previewing:()=>kind==='selector',update,voiceText,chat,fx:effect,arm,reply,running:tune.running,playMusic:()=>music(true)}
+  return {connect,greet,stop,react,roster,hush:()=>{if(kind&&kind!=='radio')stop()},previewing:()=>kind==='selector',update,voiceText,chat,fx:effect,arm,reply,running:tune.running,musicFailed:tune.failed,playMusic:()=>music(true)}
 }

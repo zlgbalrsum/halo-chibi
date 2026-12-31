@@ -538,7 +538,8 @@ export function createPlay({ canvas, sprites, onEvent }) {
       if (p >= 1) a.slide = null;
       return;
     }
-    if (a.rebound || !power() || a.hand) return;
+    if (a.rebound || a.hand) return;
+    if (!power()) { if (a.walking) idle(a); return; }
     if (a.gesture) return progress(a, dt);
     if (!a.acting && (a.speaking || !roaming || a.focused || now < a.until || now < a.wait || a.group)) return;
     if (a.target === null) choosePath(a);
@@ -1166,9 +1167,11 @@ export function createPlay({ canvas, sprites, onEvent }) {
     for (let i = 0; i < steps; i++) update(dt / steps);
     checkMeeting();
     const active = [...people.values()].some(a => a.air || a.rebound || a.slide || a.hand || a.walking || a.speaking || now - a.tap < .65);
-    if (active || now - lastPaint >= (quiet ? .08 : .036)) paint();
-    if (!quiet || active || [...people.values()].some(a => a.until + .25 > now || a.landed + .4 > now))
-      request();
+    // 움직임을 끈 동안엔 화면이 그대로야. 마지막 장만 그리고 쉬어.
+    const still = quiet || !power();
+    const more = !still || active || [...people.values()].some(a => a.until + .25 > now || a.landed + .4 > now);
+    if (active || !more || now - lastPaint >= (still ? .08 : .036)) paint();
+    if (more) request();
     else previous = undefined;
   }
   function stopFrame() {

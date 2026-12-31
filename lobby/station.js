@@ -47,6 +47,12 @@ function clock(){
   $('date').textContent=[...(phone()?[]:[d.getFullYear()]),pad(d.getMonth()+1),pad(d.getDate())].join('.')
   document.querySelector('time').textContent=pad(d.getHours())+':'+pad(d.getMinutes())
 }
+// 다른 창에서 같은 묶음의 다른 칸을 바꿨으면 그 칸은 그대로 둬.
+function mine(key,val,saved,chosen){
+  const before=persisted?.[key],box=v=>v&&typeof v==='object'&&!Array.isArray(v)
+  if(chosen&&Object.hasOwn(chosen,key)||![val,saved,before].every(box))return val
+  return {...saved,...Object.fromEntries(Object.entries(val).filter(([k,v])=>v!==before[k]))}
+}
 function save(addTheme,chosenFields,notify=report){
   let current
   try{current=previous()}catch{
@@ -60,7 +66,7 @@ function save(addTheme,chosenFields,notify=report){
   }
   const copy={...current.state}
   for(const [key,val] of Object.entries(state)){
-    if(!persisted||chosenFields&&Object.hasOwn(chosenFields,key)||JSON.stringify(persisted[key])!==JSON.stringify(val))copy[key]=val
+    if(!persisted||chosenFields&&Object.hasOwn(chosenFields,key)||JSON.stringify(persisted[key])!==JSON.stringify(val))copy[key]=mine(key,val,copy[key],chosenFields)
   }
   try{
     localStorage.setItem(model,JSON.stringify({state:copy,themes:cards}))
@@ -266,7 +272,7 @@ function controls(){
   })
   for(const key of ['listen','voice','song'])$(key).onclick=()=>{
     if(key==='listen')report(state.listen?'사내방송을 껐어.':!state.voice||state.speechVolume===0?'말소리가 꺼져 있어. 방송은 자막으로 보여 줄게.':'사내방송을 켰어. 첫 방송을 시작할게.')
-    if(key==='song'&&state.song&&state.musicVolume>0&&!air.running()){air.playMusic();return}
+    if(key==='song'&&state.song&&state.musicVolume>0&&!air.running()&&!air.musicFailed()){air.playMusic();return}
     if(key==='song'&&!state.song&&state.musicVolume===0)report('배경 음악 막대를 오른쪽으로 밀어 줘.')
     change({[key]:!state[key]})
   }
@@ -392,7 +398,7 @@ function controls(){
         drop.onclick=e=>{
           try{
             const now=previous(), stamp=JSON.stringify(theme),at=now.themes.findIndex(item=>JSON.stringify(item)===stamp)
-            if(at<0){report('다른 창에서 바뀌었어. 다시 확인해 줘.');return}
+            if(at<0){themes=now.themes;renderThemes();$('saveLook').focus();report('다른 창에서 바뀌었어. 다시 확인해 줘.');return}
             now.themes.splice(at,1)
             localStorage.setItem(model,JSON.stringify(now))
             removed(e)
@@ -508,8 +514,8 @@ async function main(){
   receiver=mountReceiver(radio)
   clock()
   setInterval(clock,10000)
-  let index
-  const voices=readVoices().then(data=>index=data)
+  let index,asked=false
+  const voices=readVoices().then(data=>{asked=true;return index=data})
   sprites=await pictures()
   team=createTeam(sprites.actors)
   actors=new Map(sprites.actors.map((person,i)=>[person.id,{...person,role:roles[i]}]))
@@ -519,7 +525,7 @@ async function main(){
   faces=mountFaces({top:$('faces'),roster:$('roster'),sprites,change,greet:air.greet,stop:air.stop,caption:air.voiceText})
   tailor=mountTailor($('tailor'),{sprites,change,reset:()=>change(structuredClone(first),true)})
   if(index)stock=mountStock($('stock'),index)
-  else awaitVoices(voices)
+  else awaitVoices(asked?readVoices():voices) // 끊긴 채 열었다가 그림을 다시 받았으면 목소리도 새로 받아.
   attachReel($('badge'),{onTurn:()=>{const turned=$('badge').classList.toggle('turned');$('badge').setAttribute('aria-label',turned?'보관함 예시 · 대화 1, 인물 카드 0, 월드인포 0 · 앞면 보기':'사원증 뒷면 보기')},onSound:air.fx,onReturn:()=>air.reply('reel')})
   controls()
   sync()
