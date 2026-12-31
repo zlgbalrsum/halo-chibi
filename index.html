@@ -1142,7 +1142,7 @@ const $=id=>document.getElementById(id), field=$('field'), ctx=field.getContext(
 const W=400,H=560,LIFT=70, PI=Math.PI;
 const clamp=(n,l,h)=>Math.min(h,Math.max(l,n)), any=a=>a[Math.floor(Math.random()*a.length)];
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let tick=0,now=0,x=200,pointer=null,moved=0,last=0,delay=0,danger=0,hasPlayed=false,score=0,streak=0,prev=-20,active=0,next=1,free=true,over=false,won=false,undo=null,walkAt=0,tilt=0,currentPic=0,dragTime=0,saveTick=0,offAt=0,quietUntil=0;
+let tick=null,now=0,x=200,pointer=null,moved=0,last=0,delay=0,danger=0,hasPlayed=false,score=0,streak=0,prev=-20,active=0,next=1,free=true,over=false,won=false,undo=null,walkAt=0,tilt=0,currentPic=0,dragTime=0,saveTick=0,offAt=0,quietUntil=0;
 const saveKey='halo.overtime.merge.v1',orderKey=saveKey+'.order',modeKey=saveKey+'.mode',prefsKey=saveKey+'.prefs';
 const lineups={normal:CAST,reverse:[...CAST].reverse()};
 function recall(key,choices){
@@ -1486,7 +1486,12 @@ const world=new MergeWorld({width:W,height:H,radii:R,grip:rule.grip,
   hudText();
  }});
 function snapshot(){
- return {order,mode,leaves,shuffles,balls:world.balls.map(({x,y,level,id,vx,vy,angle,landed,age,pic,idle,omega,walking,walkLeft,walkSpeed})=>({x,y,level,id,vx,vy,angle,landed,age,pic,idle,omega,walking,walkLeft,walkSpeed})),score,active,next,hasPlayed,x,currentPic};
+ // 판정은 1.6초까지만 나이를 보고 복귀할 때는 기본 표정을 써. 잠든 판은 그대로 남겨.
+ const balls=world.balls.map(({x,y,level,id,vx,vy,angle,landed,age,pic,idle,omega,walking,walkLeft,walkSpeed})=>
+  ({x,y,level,id,vx,vy,angle,landed,age:Math.min(age,2),pic:landed?idle:pic,idle,omega,walking,walkLeft,walkSpeed}));
+ // 창마다 시작 시간이 달라서 연쇄가 시작된 시각 대신 지난 시간을 남겨.
+ const chain=streak&&now-prev<2.5?{streak,chainAge:now-prev}:{};
+ return {order,mode,leaves,shuffles,balls,score,active,next,hasPlayed,x,currentPic,...chain,danger,delay};
 }
 // 강제 퇴근과 섞기. 서로 부르지 않아서 rules.js에서 한쪽 횟수를 0으로 두면 그 단추만 빠져요.
 // 둘 다 쓰면 되돌리기를 비워요. 되돌려서 횟수를 돌려받거나 섞은 자리를 다시 뽑는 길을 막아요.
@@ -1593,7 +1598,7 @@ function showOther(){
 }
 function waitForOther(){
  if(!started)return;
- if(!stale){stale=true;stopPick();cancelAim();silence();refreshMusic();clearTimeout(resultTimer);$('reviewResult').hidden=true}
+ if(!stale){stale=true;syncFrame();stopPick();cancelAim();silence();refreshMusic();clearTimeout(resultTimer);$('reviewResult').hidden=true}
  $('undo').disabled=true;drawHelpers();
  $('hint').hidden=true;
  setStatus('다른 창에서 판이 바뀌었어',20);showOther();
@@ -1662,6 +1667,7 @@ window.addEventListener('storage',event=>{
 });
 window.addEventListener('focus',checkOther);
 window.addEventListener('pageshow',checkOther);
+const priorMove=data=>data.undo?.order===order&&(data.undo.mode??'normal')===mode&&Array.isArray(data.undo.balls)?data.undo:null;
 resumeOther.onclick=event=>{
  if(!stale||!started)return;
  const data=load();
@@ -1672,12 +1678,12 @@ resumeOther.onclick=event=>{
  if(data.round!==null&&!restore(data.round)){
   setStatus('새 판을 못 읽었어. 다시 눌러 줘',10);return;
  }
- revision=data.revision;stale=false;motionChanged=false;ownsRound=true;undo=null;saveTick=now+2;
+ revision=data.revision;stale=false;motionChanged=false;ownsRound=true;undo=priorMove(data);saveTick=now+2;
  // 같은 두 창이 움직이더라도, 넘겨받은 바로 그 판만 이어갈 수 있어요.
  if(data.round===null)reset();else save('take');
  if(stale)return;
  if(modal.open)modal.close();
- silence();showOther();update();refreshMusic();paint();last=performance.now();
+ silence();showOther();update();refreshMusic();paint();last=performance.now();syncFrame();
  // 설정 동기화만으로 소리를 켜지 않아요. 직접 이 창을 고른 때에만 재생해요.
  if(event.isTrusted&&music&&musicLevel>0)void startMusic();
  setStatus(data.round===null?'다른 창에서 판이 끝났어. 새로 시작해':'다른 창에서 하던 판을 이어받았어',3);
@@ -1697,8 +1703,12 @@ function restore(s){
  active=s.active;next=s.next;score=s.score;x=clamp(s.x||200,R[active],W-R[active]);hasPlayed=!!s.hasPlayed;currentPic=all[active].includes(s.currentPic)?s.currentPic:pose(active,'held');
  world.balls.forEach((b,i)=>{if(!free)world.walk(b,0);ready(b);const id=s.balls[i].idle;if(all[b.level].includes(id))b.idle=b.pic=id});
  holding={...plan(active),held:currentPic};image(currentPic);upcoming=plan(next);
- queued=null;talkAt=now+2.8;danger=delay=streak=0;prev=-20;won=over=false;bits.length=0;walkAt=now+3;pointer=null;
- resultState(false);$('combo').textContent='';update();return true;
+ danger=Number.isFinite(s.danger)?clamp(s.danger,0,rule.overflow):0;
+ delay=Number.isFinite(s.delay)?clamp(s.delay,0,2):0;
+ streak=Number.isSafeInteger(s.streak)&&s.streak>0&&s.chainAge>=0&&s.chainAge<2.5&&Number.isFinite(s.chainAge)?s.streak:0;
+ prev=streak?now-s.chainAge:-20;
+ queued=null;talkAt=now+2.8;won=over=false;bits.length=0;walkAt=now+3;pointer=null;
+ resultState(false);$('combo').textContent=streak>1?streak+'연쇄!':'';update();return true;
 }
 function drop(){
  if(!started||picking||mix>0||delay>0||over||modal.open||refreshRound())return;
@@ -1724,13 +1734,14 @@ function roam(){
 function aim(ev){const r=field.getBoundingClientRect();return clamp((ev.clientX-r.left)/r.width*W,R[active],W-R[active])}
 let heldWidth=0,heldHeight=0;
 function cancelAim(){
- if(pointer===null)return;
- const id=pointer;pointer=null;tilt=0;
- if(field.hasPointerCapture(id))field.releasePointerCapture(id);
+ const id=pointer??pickPointer;
+ // 퇴근을 고르다 손이 끊긴 뒤 Enter로 방금 가리킨 인형이 나가면 안 돼.
+ pointer=pickPointer=target=null;tilt=0;
+ if(id!==null&&field.hasPointerCapture(id))field.releasePointerCapture(id);
 }
 field.onpointerdown=e=>{
  if(picking){
-  if(!e.isPrimary||e.button!==0||modal.open)return;
+  if(!e.isPrimary||e.button!==0||modal.open||pickPointer!==null)return;
   field.setPointerCapture(e.pointerId);pickPointer=e.pointerId;target=ballAt(e);heldWidth=innerWidth;heldHeight=innerHeight;return;
  }
  if(!started||!e.isPrimary||e.button!==0||pointer!==null||delay>0||modal.open||over||refreshRound())return;
@@ -1754,7 +1765,7 @@ field.onpointerup=e=>{
 };
 window.addEventListener('resize',cancelAim);
 window.addEventListener('blur',cancelAim);
-field.onlostpointercapture=field.onpointercancel=e=>{if(pointer===e.pointerId)pointer=null;if(pickPointer===e.pointerId)pickPointer=null};
+field.onlostpointercapture=field.onpointercancel=e=>{if(pointer===e.pointerId||pickPointer===e.pointerId)cancelAim()};
 document.addEventListener('keydown',e=>{
  if(!started||modal.open||e.ctrlKey||e.altKey||e.metaKey)return;
  if(e.key==='Escape'||e.key.toLowerCase()==='p'){e.preventDefault();if(e.repeat)return;if(picking)stopPick();else if(!over)pause();return}
@@ -1766,6 +1777,7 @@ document.addEventListener('keydown',e=>{
  if(picking){
   if(!['Enter',' ','ArrowLeft','ArrowRight'].includes(e.key))return;
   e.preventDefault();
+  if(pickPointer!==null)return;
   if(e.key.startsWith('Arrow')){
    const staff=world.balls.filter(canLeave).sort((a,b)=>a.x-b.x||a.y-b.y),at=staff.indexOf(target),step=e.key==='ArrowLeft'?-1:1;
    target=staff[at<0?(step>0?0:staff.length-1):(at+step+staff.length)%staff.length];
@@ -1901,7 +1913,15 @@ function paint(){
  }
  c.restore();
 }
+// 도감과 일시정지 뒤에서 빈 화면 갱신을 반복하지 않아. 돌아올 때 한 줄만 다시 이어.
+function syncFrame(){
+ if(!started||leaving||stale||modal.open||document.hidden){
+  if(tick!==null)cancelAnimationFrame(tick);
+  tick=null;
+ }else if(tick===null)tick=requestAnimationFrame(animate);
+}
 function animate(time){
+ tick=null;
  const dt=Math.min(.05,Math.max(0,(time-last)/1000));last=time;
  if(!leaving&&!modal.open&&!document.hidden){
  now+=dt;delay=Math.max(0,delay-dt);tilt*=Math.exp(-dt*9);
@@ -1924,7 +1944,7 @@ function animate(time){
  for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.left-=dt;if(b.left<=0){bits.splice(i,1);continue}b.x+=b.vx*dt;b.y+=b.vy*dt;if(!b.text)b.vy+=390*dt}
  paint();
  }
- tick=requestAnimationFrame(animate);
+ syncFrame();
 }
 function menu(title,text,acts,art){
  quietFall();updateMix();pointer=null;stopPick();delete modal.dataset.page;body.replaceChildren();
@@ -1932,7 +1952,7 @@ function menu(title,text,acts,art){
  const h=document.createElement('h2');h.textContent=title;body.append(h);
  const p=document.createElement('p');p.innerHTML=text;body.append(p);
  for(const [label,fn] of acts){const btn=document.createElement('button');btn.textContent=label;btn.className='act'+(!body.querySelector('button')?' primary':'');btn.onclick=fn;body.append(btn)}
- if(!modal.open)modal.showModal();showOther();refreshMusic();
+ if(!modal.open)modal.showModal();syncFrame();showOther();refreshMusic();
 }
 const close=()=>modal.close();
 const restart=()=>{close();if(!refreshRound())reset()};
@@ -1972,13 +1992,14 @@ function album(i,refocus=false){
  if(refocus)select.children[i].focus({preventScroll:true});
 }
 $('albumBtn').onclick=()=>album(active);
-modal.addEventListener('close',()=>{silence();refreshMusic();last=performance.now();if(stale){showOther();resumeOther.focus({preventScroll:true});return}if(over&&!modal.open){resultState(true);$('reviewResult').focus({preventScroll:true})}else field.focus({preventScroll:true})});
+modal.addEventListener('close',()=>{if(modal.open)return;silence();refreshMusic();last=performance.now();syncFrame();if(stale){showOther();resumeOther.focus({preventScroll:true});return}if(over){resultState(true);$('reviewResult').focus({preventScroll:true})}else field.focus({preventScroll:true})});
 document.addEventListener('click',e=>{if(e.detail&&e.target.closest('button')&&!modal.open&&!over)field.focus({preventScroll:true})});
 document.addEventListener('visibilitychange',()=>{if(!started)return;if(!document.hidden)checkOther();refreshMusic();if(document.hidden){save();silence();if(hasPlayed&&!modal.open&&!over)pause()}last=performance.now()});
+document.addEventListener('visibilitychange',syncFrame);
 // 오락실을 옮길 때 쌓은 판은 남기고, 먼저 열었던 창의 소리는 완전히 멈춰요.
 function leaveGame(){
  if(leaving)return;
- leaving=true;allowed=false;cancelAim();silence();
+ leaving=true;syncFrame();allowed=false;cancelAim();silence();
  if(started)save();
  if(bus&&ac.state!=='closed'){
   bus.gain.cancelScheduledValues(ac.currentTime);
@@ -1997,6 +2018,7 @@ window.addEventListener('pageshow',()=>{
  if(!leaving)return;
  leaving=false;last=performance.now();refreshMusic();
  if(started&&hasPlayed&&!over&&!modal.open)pause();
+ syncFrame();
 });
 // 단계는 물리 크기만 정해요. 인물과 그림, 대사, 사원증을 한 번에 같은 순서로 바꿔요.
 const orderButtons=[...$('orders').querySelectorAll('button')],modeButtons=[...$('modes').querySelectorAll('button')];
@@ -2026,8 +2048,9 @@ function openBoard(){
  syncRecords(data);syncPrefs(data);
  if(!restore(data.round))reset();
  else{
-  const prevMove=data.undo;
-  if(prevMove?.order===order&&Array.isArray(prevMove.balls))undo=prevMove;
+  // 바로 다른 판을 열어도 방금 흘러간 시간이 되살아나지 않게 해.
+  if(streak||danger||delay)ownsRound=true;
+  undo=priorMove(data);
   hudText();
   setStatus('마지막 자리에서 이어서 해');
   if(hasRecordings&&data.voiceDefaults!==1)save('voice-defaults');
@@ -2040,7 +2063,7 @@ function changeBoard(pick,level){
  const turned=pick!==order;
  order=pick;lineup=lineups[order];mode=level;rule=RULES[mode];R=rule.radii;LIMIT=rule.limit;rememberChoice(true);
  if(turned){all.reverse();posters.reverse();posters.forEach((entry,i)=>{entry.level=i})}
- drawOrder();openBoard();last=performance.now();refreshMusic();paint();
+ drawOrder();openBoard();last=performance.now();refreshMusic();paint();syncFrame();
 }
 for(const btn of orderButtons)btn.addEventListener('click',()=>changeBoard(btn.dataset.order,mode));
 for(const btn of modeButtons)btn.addEventListener('click',()=>changeBoard(order,btn.dataset.mode));
@@ -2059,7 +2082,7 @@ if(!HAS_VOICE){
  $('sound').style.display='none';
  $('radioBtn').closest('.sound-line').style.display='none';
 }
-openBoard();paint();tick=requestAnimationFrame(animate);
+openBoard();paint();syncFrame();
 }).catch(()=>{$('hint').textContent='그림을 다 못 읽었어. 다시 열어 줘.'});
 })();
 
@@ -2214,7 +2237,7 @@ if(originalMode){
   document.body.id='playing3d';document.body.classList.remove('loading');gateway.hidden=true;
   frame3d.style.visibility='visible';
  }
- const files={"main":{"url":"arcade-a57a8c9a95e58675.bin","size":22692587,"hash":"a57a8c9a95e58675c3d20a9dc620db96405fd500a079e99eb0286da09eb45a09"},"program":{"url":"play-program-063ad3f8588d357b.bin","size":974198,"hash":"063ad3f8588d357b5542c5bc4c9da09ac439c65816cc645115303af4191b4434"},"lite":{"url":"play-lite-74fdec6fd59485fa.bin","size":8381167,"hash":"74fdec6fd59485faf808ced9078cd2f5b97885ee87e02f412c8230c42060a713"},"tiles":{"url":"play-tiles-f82f921789762709.bin","size":1578608,"hash":"f82f9217897627095e3615d77ee6959478583aab21db3de5a0f79a4d1f9d52fc"}}, slots=[[488, 1057967], [1089481, 22076933], [22077165, 29003517]];
+ const files={"main":{"url":"arcade-a57a8c9a95e58675.bin","size":22692587,"hash":"a57a8c9a95e58675c3d20a9dc620db96405fd500a079e99eb0286da09eb45a09"},"program":{"url":"play-program-bad03cd00a2191db.bin","size":975272,"hash":"bad03cd00a2191db111da400533d9665d5c7fc69bc4014d9d9336bacc13baa48"},"lite":{"url":"play-lite-c77bf71297915a61.bin","size":8383999,"hash":"c77bf71297915a614b6191f20549bcf61e0ed6dca707f5407caf6ccd3d7e5ddb"},"tiles":{"url":"play-tiles-f82f921789762709.bin","size":1578608,"hash":"f82f9217897627095e3615d77ee6959478583aab21db3de5a0f79a4d1f9d52fc"}}, slots=[[488, 1057967], [1089481, 22076933], [22077165, 29003517]];
  const template="@media(max-height:530px) and (orientation:landscape) and (pointer:coarse){\n #app[data-float=false] #pad{grid-template-rows:max(18px,calc(100% / 3.9)) minmax(0,1fr) max(20px,calc(100% / 3.9))}\n #app[data-float=false] #pad :is(#up,#down){height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}\n #app[data-float=false] #pad :is(#up,#down) svg{max-height:100%}\n}</style>";
  const blocked=reason=>Object.assign(Error(reason),{reason});
  const safeReason=e=>Object.prototype.hasOwnProperty.call(messages,e?.reason)?e.reason:'network';

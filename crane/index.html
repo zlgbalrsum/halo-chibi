@@ -408,6 +408,14 @@ dialog h2{font-size:24px;color:var(--blue)}#close{height:36px;width:36px;box-sha
 .lower span{white-space:nowrap;font-size:11px;letter-spacing:0}.lower{gap:4px}.lower i{flex:1;max-width:34px}
 @container(max-width: 295px){.lower span{font-size:10px}.lower{padding-inline:6px}}
 .lower span{line-height:12px}
+@media(max-width:385px) and (orientation:portrait){
+ .top:has(#to3d) #switch{grid-template-columns:auto}
+}
+@media(max-height:570px) and (orientation:portrait){
+ body{padding-block:3px 4px}
+ .top{margin-bottom:4px}
+ .foot-tools{margin-top:0}
+}
 body.loading>header,body.loading>main,body.loading>dialog{display:none!important} body.loading{display:grid;place-items:center;min-height:100dvh} #boot{width:min(calc(100vw - 34px),434px);overflow:hidden;background:#fffefa;color:#17283f;border:2px solid #17283f;border-radius:18px;box-shadow:0 6px #17283f,0 20px 30px #1630531a;text-align:center;font-family:system-ui,sans-serif}
 #boot header{margin:0;padding:12px 15px;background:linear-gradient(100deg,#b3302e,#0e487a);color:white;font-size:14px;display:flex;justify-content:space-between;font-weight:750;align-items:center}
 #boot section{padding:26px 26px 30px}#boot img{width:68px;height:68px;display:block;margin:0 auto 13px}
@@ -1155,7 +1163,8 @@ function matchLobbyHair(who        , rgba                   , width        , hei
       this._attempts=0;
       this._refilling=false;
       this._nextSpecial=0;
-      this._hot=false;
+      // 저장한 판을 덮어쓴 뒤 첫 걸음 전에도 새 인형끼리 겹친 자리를 맞춰.
+      this._hot=true;
       Object.assign(this.claw,{x:X0,z:Z0,h:CEILING,angle:0,pitch:0,open:1});
       // 벨포드와 레비는 처음부터 눈에 잘 띄고 이웃에게 닿을 수 있는 자리에 둬.
       const pool=[...shuffle([1,2,4,6,7,8,9]), ...shuffle([0,1,2,3,4,5,6,7,8,9]).slice(0,8)];
@@ -1949,7 +1958,102 @@ function readHistory(){
   const row=get(key.slice(ns.length));if(valid(row))stamps.set(row.id,row);
  }}catch{blocked=true}
 }
-function remember(a){stamps.set(a.id,a);put('try.'+a.id,a);refresh()}
+
+const retryText='저장할 자리가 부족해. 진열장을 열면 이 창에서 다시 저장할게.';
+const receipts=(function receiptBox(host, doc, prefix, identify, changed = () => {}) {
+ const pending = new Map(), inTab = new Set();
+ const reserve = 'halo.chibi.room.', temporary = 'pending.'+prefix;
+ const newer = (prev,row) => prev?.won &&
+   (!row.won || prev.at > row.at || (prev.at === row.at && prev.image));
+ function write(id, row, tab=false, first=false) {
+  let full=false;
+  try {
+   const db = tab ? host.sessionStorage : host.localStorage;
+   const name = (tab ? temporary : prefix) + id;
+   const json = JSON.stringify(row);
+   const old = db.getItem(name);
+   if (old === json) return true;
+   if (old) {
+    let prev;
+    try { prev = JSON.parse(old) } catch {}
+    // 다른 창이 이미 같은 영수증을 완성했으면 늦은 시도본으로 덮지 마.
+    if (prev && identify(prev) === id && newer(prev,row)) return true;
+   }
+   if (!row.image) {
+    db.setItem(name, json);
+    return true;
+   }
+   // 칼퇴 판과 다음 시도를 위해 글자 16만 자를 남겨. 이미 있는 값은 건드리지 않아.
+   const probe = reserve + id;
+   if (db.getItem(probe) === null) {
+    let held = false;
+    try {
+     db.setItem(probe, 'x'.repeat(160000));
+     held = true;
+     db.setItem(name, json);
+     return true;
+    } catch (e) { full=e?.name==='QuotaExceededError' } finally {
+     if (held) try { db.removeItem(probe) } catch {}
+    }
+   }
+   // 사진이 안 들어가도 누구를 뽑았는지 먼저 저장하고, 같은 번호에 사진만 다시 시도해.
+   const plain = JSON.stringify({...row, image:''});
+   if (old !== plain) db.setItem(name, plain);
+  } catch (e) { full=full || e?.name==='QuotaExceededError' }
+  // 용량 부족일 때만 이 탭의 기록으로 이어 가. 저장 차단은 그대로 지켜.
+  if (full && !tab && first) {
+   write(id,row,true);
+   inTab.add(id);
+  }
+  return false;
+ }
+ function done(id) {
+  pending.delete(id);
+  if (inTab.delete(id)) try { host.sessionStorage.removeItem(temporary+id) } catch {}
+ }
+ function put(row) {
+  const had = pending.size;
+  const id = identify(row);
+  if (write(id,row,false,true)) done(id);
+  else pending.set(id,row);
+  if (Boolean(had) !== Boolean(pending.size)) changed(pending.size);
+ }
+ function retry() {
+  if (!pending.size) return;
+  for (const [id,row] of pending) if (write(id,row)) done(id);
+  if (!pending.size) changed(0);
+ }
+ function restore(rows,valid) {
+  let db,keys;
+  try {
+   db=host.sessionStorage;
+   keys=Array.from({length:db.length},(_,i)=>db.key(i)).filter(k=>k?.startsWith(temporary));
+  } catch {return}
+  for (const key of keys) {
+   let row;
+   try { row=JSON.parse(db.getItem(key)) } catch {continue}
+   if (!valid(row)) continue;
+   const id=identify(row);
+   if (key!==temporary+id) continue;
+   inTab.add(id);
+   if (newer(rows.get(id),row)) {done(id);continue}
+   rows.set(id,row);pending.set(id,row);
+  }
+  if (pending.size) {changed(pending.size);retry()}
+ }
+ for (const event of ['focus','pageshow','pagehide']) host.addEventListener(event,retry);
+ doc.addEventListener('visibilitychange',retry);
+ host.addEventListener('storage',event=>{
+  if (!pending.size || event.key?.startsWith(reserve)) return;
+  if (event.key===null || (event.oldValue?.length||0) > (event.newValue?.length||0)) retry();
+ });
+ return {put,retry,restore,get size(){return pending.size}};
+})(window,document,ns+'try.',row=>row.id,size=>{
+ if(size||blocked)return;
+ document.getElementById('retryNotice')?.remove();
+ if($('line').textContent===retryText)normal();
+});
+function remember(a){stamps.set(a.id,a);receipts.put(a);refresh()}
 function refresh(){
  records.length=0;for(const p of prizes)p.length=0;
  let longest=0,run=0;
@@ -1983,7 +2087,7 @@ function msg(text,who='안내',time=3){
  captionAt=now+time;
 }
 function normal(){
- if(blocked)msg('이 창에서만 기록을 볼 수 있어.','알림',120);
+ if(blocked||receipts.size)msg(blocked?'이 창에서만 기록을 볼 수 있어.':retryText,'알림',120);
  else msg(stamps.size?'좌우로 움직여 머리 가운데를 겨냥해.':'금빛 표시에 맞춰 뽑기를 한 번 눌러!','안내',120);
 }
 Sounds.connect((i,text,d)=>{msg(text,CAST[i].name,Math.max(1.65,d+.26));sessionSays=now+d;return true});
@@ -2071,9 +2175,13 @@ function draw(time,dt){
   const action=reactions.get(a.id),elapsed=now-(action?.start??0);
   if(action&&elapsed>1.08)reactions.delete(a.id);
   if(a.pose==='sleep'||action&&elapsed<1.08){
-   c.save();c.translate(clamp(at.x+radius*.68,24,447),y-radius*.89-(low.matches?0:Math.sin(now*4)*3));
+   c.save();c.font='18px jua';
+   const text=a.pose==='sleep'?'z Z':action.text;
+   const x=at.x+radius*.68;
+   const edge=x>400?Math.min(447,468-Math.ceil(c.measureText(text).width)):447;
+   c.translate(clamp(x,24,edge),y-radius*.89-(low.matches?0:Math.sin(now*4)*3));
    c.globalAlpha=a.pose==='sleep'?1:clamp((1.08-elapsed)*4.5,0,1);
-   c.font='18px jua';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='white';const text=a.pose==='sleep'?'z Z':action.text;
+   c.lineJoin='round';c.lineWidth=4;c.strokeStyle='white';
    c.strokeText(text,0,0);c.fillStyle=action?.text==='앗!'?'#b43440':'#135684';c.fillText(text,0,0);c.restore();
   }
  }
@@ -2108,6 +2216,24 @@ function keyVector(){
  keyMove=clamp(x,-1,1);keyDepth=clamp(z,-1,1);
  showVector(keyMove,keyDepth);
 }
+const syncFrame=(function frames(host,doc,active,render){
+ let request=null,away=false;
+ function step(t){
+  request=null;
+  if(!away&&!doc.hidden&&active())render(t);
+  sync();
+ }
+ function sync(){
+  if(away||doc.hidden||!active()){
+   if(request!==null)host.cancelAnimationFrame(request);
+   request=null;
+  }else if(request===null)request=host.requestAnimationFrame(step);
+ }
+ host.addEventListener('pagehide',()=>{away=true;sync()});
+ host.addEventListener('pageshow',()=>{away=false;sync()});
+ doc.addEventListener('visibilitychange',sync);
+ return sync;
+})(window,document,()=>ready&&!paused,advance);
 function advance(time){
  const dt=Math.min(.05,Math.max(0,(time-lastTick)*.001));lastTick=time;
  if(ready&&!document.hidden&&!paused){
@@ -2121,7 +2247,6 @@ function advance(time){
   if(prizeUntil&&now>prizeUntil){prizeUntil=0;$('prize').hidden=true}
   draw(low.matches?0:now,dt);
  }
- requestAnimationFrame(advance);
 }
 const contact=()=>{if(ready)Sounds.unlock()};
 function letGo(){activeKeys.clear();moving=depth=keyMove=keyDepth=0;drag=null;dragFrom=null;showVector(0,0)}
@@ -2212,11 +2337,11 @@ function el(name,parent,css='',text=''){
 function action(parent,label,run,css='act'){const b=el('button',parent,css,label);b.type='button';b.onclick=run;return b}
 function open(name,title){
  if(!ready)return;
- if(!panel.open){contact();letGo();paused=true;Sounds.pause(true);panel.showModal()}
+ if(!panel.open){contact();letGo();paused=true;syncFrame();Sounds.pause(true);panel.showModal()}
  refreshPanel=null;showing=name;$('panelTitle').textContent=title;content.replaceChildren();panel.scrollTop=0;
 }
 $('close').onclick=()=>panel.close();
-panel.addEventListener('close',()=>{letGo();showing='';refreshPanel=null;paused=false;lastTick=performance.now();Sounds.pause(false);screen.focus({preventScroll:true})});
+panel.addEventListener('close',()=>{if(panel.open)return;letGo();showing='';refreshPanel=null;paused=false;lastTick=performance.now();syncFrame();Sounds.pause(false);screen.focus({preventScroll:true})});
 panel.addEventListener('click',e=>{if(e.target===panel){const a=panel.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)panel.close()}});
 function example(level,id){
  const x=el('canvas',content,'example');x.width=x.height=300;Art.card(x,id,level)
@@ -2255,6 +2380,7 @@ function settings(){
  action(content,'확인',()=>panel.close(),'act primary');action(content,'글꼴 안내',()=>{open('type','글꼴 안내');el('pre',content,'',$('license').content.textContent);action(content,'돌아가기',settings)});
 }
 function cabinet(start=-1){
+ receipts.retry();
  open('album','내 진열장');
  let level=start,rank=-1,group=[],range=0;
  const summary=el('p',content,'note');
@@ -2318,15 +2444,22 @@ function cabinet(start=-1){
   group=[...(level<0?records:prizes[level])].reverse();rank=before?Math.max(0,group.findIndex(r=>r.id===before)):0;display();
   if(j>=0)collection.children[rank%10]?.focus({preventScroll:true});
  };
- if(blocked)el('p',content,'tip','저장 공간이 없어 이번 기록은 이 창에만 남아.');
+ if(blocked||receipts.size)el('p',content,'tip','저장 공간이 없어 이번 기록은 이 창에만 남아.').id='retryNotice';
  action(content,'계속 뽑기',()=>panel.close(),'act primary');
 }
 $('help').onclick=help;$('pause').onclick=pause;$('settings').onclick=settings;
 $('showCard').onclick=$('album').onclick=()=>cabinet(-1);
+let shelfPending=false;
 window.addEventListener('storage',e=>{
  if(!e.key?.startsWith(ns))return;
  if(e.key.startsWith(ns+'pref.')){readPrefs();if(showing==='settings')refreshPanel?.();return}
- const a=get(e.key.slice(ns.length));if(valid(a)){stamps.set(a.id,a);if(ready)refresh()}
+ const a=get(e.key.slice(ns.length));if(valid(a)){
+  stamps.set(a.id,a);
+  if(ready&&!shelfPending){
+   shelfPending=true;
+   requestAnimationFrame(()=>{shelfPending=false;refresh()});
+  }
+ }
 });
 // 작은 화면에서는 첫 줄부터 조작대 아래 끝까지 한 번에 보이게 맞춰.
 let sizing=0;
@@ -2352,7 +2485,11 @@ document.fonts.ready.then(fit);
 function stampBoard(won=false){
  if(!ready||(!won&&world.phase!==home))return;
  try{
-   const dolls=world.dolls.map(a=>({x:a.x,z:a.z,level:a.level,idle:nextArt(a).idle??nextArt(a).id}));
+   const dolls=world.dolls.map(a=>{
+     const row=nextArt(a);
+     row.idle??=Art.pick(a.level,'idle');
+     return {x:a.x,z:a.z,level:a.level,idle:row.idle};
+   });
    const point=won?lastAim:world.claw;
    sessionStorage.setItem(ns+'board',JSON.stringify({x:point.x,z:point.z,dolls}));
  }catch{}
@@ -2364,17 +2501,21 @@ function readBoard(){
    if(!s.dolls.every(d=>d&&CAST[d.level]&&Number.isInteger(d.level)&&Number.isFinite(d.x+d.z)&&d.x>=117&&d.x<=449&&Math.abs(d.z)<=119&&Object.values(CAST[d.level].art).some(a=>a.includes(d.idle))))return;
    world.dolls.length=s.dolls.length;
    s.dolls.forEach((d,i)=>{
-    const a=world.dolls[i];Object.assign(a,{level:d.level,x:d.x,z:d.z});poses.set(a,{pose:'idle',id:d.idle,idle:d.idle})
+    const a=world.dolls[i];Object.assign(a,{level:d.level,x:d.x,z:d.z});
+     // 예전 판에서 리필 도중 나가면 낙하나 착지 그림이 대기 칸에 남았어.
+     const art=CAST[d.level].art;
+     if(![art.fall,art.land,art.stumble].some(ids=>ids?.includes(d.idle)))
+       poses.set(a,{pose:'idle',id:d.idle,idle:d.idle});
    });
    world.aim(s.x,s.z);
  }catch{}
 }
 async function boot(){
  await Art.start();
- readPrefs();readHistory();readBoard();refresh();normal();
+ readPrefs();readHistory();receipts.restore(stamps,valid);readBoard();refresh();normal();
  for(const d of world.dolls)nextArt(d);
  displayPhase();draw(0,0);ready=true;$('loading').hidden=true;app.inert=false;fit();
- lastTick=performance.now();requestAnimationFrame(advance);
+ lastTick=performance.now();syncFrame();
 }
 boot().catch(e=>{$('loading').textContent='준비가 멈췄어. 새로고침해 줘.';console.error(e.message)});
 })();
