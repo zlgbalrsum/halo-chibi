@@ -2271,6 +2271,28 @@ openBoard();paint();syncFrame();
    await check(raw,'556470a179e28de05364c0a7afd8cb2b1d604bfa37adab11bc587fb83eef60b9');return raw;
   }catch{try{await cache?.delete(asset)}catch{}}
  }
+ // 첫 묶음은 기다리는 사람이 있으니 끊기면 금방 이어 받아. 더 받은 것 없이 세 번 끊기면 「다시 받기」를 보여 줘.
+ async function begin(raw){
+  let n=0,most=0,cuts=0,whole=false,again=attempt>1,fresh=again;
+  for(;;){
+   try{
+    if(n<raw.length)n=await get(first.file,raw,n,again,m=>{if(m<n)whole=true;n=m;progress(n,raw.length)});
+    if(n!==raw.length)throw wrongFile('엉뚱한 응답');
+    await check(raw,first.hash);return;
+   }catch(e){
+    if(e?.refused)throw e;
+    // 틀린 응답을 기억한 브라우저면 바로 한 번만 새로 받아. 또 틀리면 그만둬.
+    if(e?.wrong){if(fresh)throw e;fresh=again=true;n=most=0;continue}
+    // 1%라도 더 받았으면 횟수를 다시 세. 매번 처음부터 주는 서버면 안 세.
+    if(!whole&&n>=most+raw.length/100){most=n;cuts=0}
+    // 멈춘 연결은 한 번에 45초가 걸려서 두 번으로 쳐.
+    cuts+=e?.name==='AbortError'?2:1;
+    if(cuts>2)throw e;
+    status.textContent='연결이 끊겨서 이어 받는 중…';
+    await new Promise(ok=>{setTimeout(ok,cuts*1000);addEventListener('online',ok,{once:true})});
+   }
+  }
+ }
  // 게임을 연 뒤에 나머지를 받아. 끊기면 받은 데부터 잇고, 더 받은 것 없이 네 번 안 되면 그만둬.
  async function rest(){
   const raw=new Uint8Array(total);let n=0,most=0,told=false,whole=false,wrong=0,again=false;
@@ -2336,12 +2358,7 @@ openBoard();paint();syncFrame();
    else{
     // 처음엔 글꼴과 첫 화면 그림, 음악만 받아서 먼저 열어.
     const raw=new Uint8Array(first.total);
-    const ask=async again=>{
-     if(await get(first.file,raw,0,again,n=>progress(n,first.total))!==first.total)throw wrongFile('엉뚱한 응답');
-     await check(raw,first.hash);
-    };
-    // 틀린 응답을 기억한 브라우저면 바로 한 번만 새로 받아. 또 틀리면 「다시 받기」를 보여 줘.
-    try{await ask(attempt>1)}catch(e){if(!e?.wrong||attempt>1)throw e;await ask(true)}
+    await begin(raw);
     let p=0;
     for(const i of first.ids){small.set(i,new Blob([raw.subarray(p,p+sizes[i])],{type:i<photos?'image/webp':'font/woff2'}));p+=sizes[i]}
     LOBBY.bytes=raw.slice(p);
@@ -2438,7 +2455,7 @@ if(originalMode){
  const safeReason=e=>Object.prototype.hasOwnProperty.call(messages,e?.reason)?e.reason:'network';
  let bypass=false;
  try{bypass=['package','unpack'].includes(sessionStorage.getItem('halo.arcade.reload'));sessionStorage.removeItem('halo.arcade.reload')}catch{}
- async function fetchGame(meta,total,offset,skip=false){
+ async function fetchGame(meta,total,offset,skip=false,got={raw:new Uint8Array(meta.size),used:0,most:0,cuts:0}){
   const path=new URL(meta.url,document.baseURI).href;
   const abort=new AbortController();
   let timer,cache,stored;
@@ -2452,27 +2469,30 @@ if(originalMode){
    percent.textContent=Math.floor(used*100/total)+'%';
   };
   try{
-   draw(0);touch();
+   draw(got.used);touch();
    if(!ready3d)ctl=abort;
    try{cache=await window.caches.open('halo-chibi-content-v1');if(!skip)stored=await cache.match(path)}catch{}
    if(stopped||switching)throw blocked('timeout');
-   const ask=cache=>fetch(path,{cache,signal:abort.signal,credentials:'omit',referrerPolicy:'no-referrer'});
-   let r=stored||await ask(skip?'reload':'force-cache');
+   const {raw}=got,from=got.used,headers=from?{Range:'bytes='+from+'-'}:{};
+   const ask=cache=>fetch(path,{headers,cache,signal:abort.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+   // 다 받고 끊겼으면 더 물을 것 없이 확인만 해.
+   let r=from===meta.size?new Response(null,{status:206}):stored||await ask(skip?'reload':'force-cache');
    // 브라우저가 기억한 서버 오류면 「다시 시도」도 헛돌아. 서버에 바로 새로 물어봐.
    if(!r.ok&&!skip){touch();r=await ask('reload')}
    if(!r.ok)throw blocked('network');
-   const raw=new Uint8Array(meta.size);let used=0;
+   let used=r.status===206?from:0;if(used<from)got.whole=true;
+   got.used=used;draw(used);
    if(r.body?.getReader){
     const reader=r.body.getReader();
     for(;;){
      const result=await reader.read();if(result.done)break;
      if(used+result.value.byteLength>meta.size)throw blocked('package');
-     touch();raw.set(result.value,used);used+=result.value.byteLength;draw(used);
+     touch();raw.set(result.value,used);got.used=used+=result.value.byteLength;draw(used);
     }
    }else{
-    const buffer=await r.arrayBuffer();used=buffer.byteLength;
-    if(used!==meta.size)throw blocked('package');
-    raw.set(new Uint8Array(buffer));draw(used);
+    const buffer=await r.arrayBuffer();
+    if(used+buffer.byteLength!==meta.size)throw blocked('package');
+    raw.set(new Uint8Array(buffer),used);got.used=used=meta.size;draw(used);
    }
    if(used!==meta.size)throw blocked('package');
    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -2485,9 +2505,23 @@ if(originalMode){
    if(cache&&skip)try{await cache.put(path,new Response(raw))}catch{}
    return raw;
   }catch(e){
-   if(abort.signal.aborted)throw blocked('timeout');
+   const late=abort.signal.aborted;
+   if(stopped||switching)throw blocked('timeout');
+   // 연결이 끊기면 받은 데부터 이어. 1%라도 더 받았으면 횟수를 다시 세고, 멈춘 연결은 오래 걸려서 두 번으로 쳐.
+   if(late||!e?.reason){
+    if(!got.whole&&got.used>=got.most+meta.size/100){got.most=got.used;got.cuts=0}
+    got.cuts+=late?2:1;
+    if(got.cuts<3){
+     const said=status.textContent;
+     if(!ready3d){watch(32000);status.textContent='연결이 끊겨서 이어 받는 중…'}
+     await new Promise(ok=>{setTimeout(ok,got.cuts*1000);addEventListener('online',ok,{once:true})});
+     if(!ready3d&&!stopped)status.textContent=said;
+     return fetchGame(meta,total,offset,skip,got);
+    }
+    throw late?blocked('timeout'):e;
+   }
    // 짧거나 엉뚱한 응답을 기억한 브라우저면 서버에 한 번만 새로 받아.
-   if(e?.reason==='package'&&!skip&&!stopped&&!switching)return fetchGame(meta,total,offset,true);
+   if(e?.reason==='package'&&!skip)return fetchGame(meta,total,offset,true);
    throw e;
   }finally{clearTimeout(timer)}
  }
