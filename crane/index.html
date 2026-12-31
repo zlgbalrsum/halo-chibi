@@ -2543,13 +2543,15 @@ boot().catch(e=>{$('loading').textContent='준비가 멈췄어. 새로고침해 
   label.textContent=(n/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB';
   label.title=n.toLocaleString('ko-KR')+' / '+total.toLocaleString('ko-KR')+' 바이트';
  }
+ // 내용이 틀린 묶음은 받은 걸 버리고 새로 받아야 해.
+ const wrongFile=why=>Object.assign(Error(why),{wrong:true});
  const read=async(r,raw,n,next,show)=>{
   const total=raw.length;
   if(r.body&&r.body.getReader){
    const reader=r.body.getReader();
-   for(;;){const result=await reader.read();if(result.done)break;next();const piece=result.value;if(n+piece.length>total)throw Error('크기 확인');raw.set(piece,n);n+=piece.length;show(n)}
+   for(;;){const result=await reader.read();if(result.done)break;next();const piece=result.value;if(n+piece.length>total)throw wrongFile('크기 확인');raw.set(piece,n);n+=piece.length;show(n)}
   }else{
-   const piece=new Uint8Array(await r.arrayBuffer());if(n+piece.length>total)throw Error('크기 확인');raw.set(piece,n);n+=piece.length;show(n);
+   const piece=new Uint8Array(await r.arrayBuffer());if(n+piece.length>total)throw wrongFile('크기 확인');raw.set(piece,n);n+=piece.length;show(n);
   }
   return n;
  };
@@ -2559,15 +2561,19 @@ boot().catch(e=>{$('loading').textContent='준비가 멈췄어. 새로고침해 
   next();
   try{
    const headers=from?{Range:'bytes='+from+'-'}:{};
-   const r=await fetch(file,{headers,cache:again?'reload':'force-cache',signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
-   if(!r.ok)throw Error('다운로드 실패');
-   return await read(r,raw,r.status===206?from:0,next,show);
+   const ask=cache=>fetch(file,{headers,cache,signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+   let r=await ask(again?'reload':'force-cache');
+   // 브라우저가 전에 받은 서버 오류를 기억해서 돌려줄 수 있어. 그땐 서버에 바로 새로 물어봐.
+   if(!r.ok&&!again){next();r=await ask('reload')}
+   if(!r.ok)throw Object.assign(Error('다운로드 실패'),{refused:true});
+   const at=r.status===206?from:0;show(at);
+   return await read(r,raw,at,next,show);
   }finally{clearTimeout(timer)}
  }
  async function check(raw,hash){
   if(!window.crypto?.subtle)return;
   const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
-  if(sum!==hash)throw Error('자료가 달라');
+  if(sum!==hash)throw wrongFile('자료가 달라');
  }
  const asset=new URL(file,document.baseURI).href;
  let cache;
@@ -2581,20 +2587,25 @@ boot().catch(e=>{$('loading').textContent='준비가 멈췄어. 새로고침해 
    await check(raw,'556470a179e28de05364c0a7afd8cb2b1d604bfa37adab11bc587fb83eef60b9');return raw;
   }catch{try{await cache?.delete(asset)}catch{}}
  }
- // 게임을 연 뒤에 나머지를 받아. 끊기면 받은 데부터 잇고, 네 번 안 되면 그만둬.
+ // 게임을 연 뒤에 나머지를 받아. 끊기면 받은 데부터 잇고, 더 받은 것 없이 네 번 안 되면 그만둬.
  async function rest(){
-  const raw=new Uint8Array(total);let n=0,wrong=false;
+  const raw=new Uint8Array(total);let n=0,most=0,told=false,whole=false,wrong=0,again=false;
   for(let turn=0;;turn++){
    try{
     // 기다리는 사이 다른 게임이나 창이 다 받아 뒀으면 그걸 써.
     const other=turn&&await kept();if(other)return other;
-    if(n<total)n=await get(file,raw,n,wrong,m=>{n=m});
+    if(n<total)n=await get(file,raw,n,again,m=>{if(m<n)whole=true;n=m});
     if(n!==total)throw Error('연결이 끊겼어');
-    try{await check(raw,'556470a179e28de05364c0a7afd8cb2b1d604bfa37adab11bc587fb83eef60b9')}catch(e){n=0;wrong=true;throw e}
+    await check(raw,'556470a179e28de05364c0a7afd8cb2b1d604bfa37adab11bc587fb83eef60b9');
     break;
-   }catch{
-    const last=turn>2;
-    dispatchEvent(new CustomEvent('chibi-late',{detail:last?'남은 그림과 목소리를 못 받았어. 새로고침하면 다시 받을게':'연결이 끊겼어. 남은 그림과 목소리는 이어서 받을게'}));
+   }catch(e){
+    if(e?.wrong||e?.refused)again=true;
+    if(e?.wrong){n=most=0;wrong++}
+    // 1%라도 더 이어 받았으면 횟수를 다시 세. 매번 처음부터 주는 서버면 자료만 더 쓰니까 안 세.
+    else if(!whole&&n>=most+total/100){most=n;turn=0}
+    const last=turn>2||wrong>3;
+    if(last||!told)dispatchEvent(new CustomEvent('chibi-late',{detail:last?'남은 그림과 목소리를 못 받았어. 새로고침하면 다시 받을게':'연결이 끊겼어. 남은 그림과 목소리는 이어서 받을게'}));
+    told=true;
     if(last)return;
     await new Promise(ok=>{setTimeout(ok,[3e3,1e4,3e4][turn]);addEventListener('online',ok,{once:true})});
    }
